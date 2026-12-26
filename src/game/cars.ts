@@ -23,7 +23,7 @@ function lamp(color: number, x: number, z: number) {
 }
 
 /** A toy-sized block car pointing along +x. Give opponents another paint colour. */
-export function buildCar(paint: number): CarModel {
+export function buildCar(paint: number, sporty = false): CarModel {
   const blocks: Block[] = [
     // Body, bonnet stripe and bumpers
     { size: [3, 0.55, 1.6], at: [0, 0.65, 0], color: paint },
@@ -38,6 +38,26 @@ export function buildCar(paint: number): CarModel {
     { size: [0.15, 0.3, 0.12], at: [-1.42, 1.02, 0.55], color: TRIM },
     { size: [0.15, 0.3, 0.12], at: [-1.42, 1.02, -0.55], color: TRIM },
   ];
+  if (sporty) {
+    blocks.push(
+      // Twin stripes over the roof and boot
+      { size: [1.15, 0.04, 0.22], at: [-0.42, 1.62, 0.32], color: paint },
+      { size: [1.15, 0.04, 0.22], at: [-0.42, 1.62, -0.32], color: paint },
+      // A taller, wider wing with end plates
+      { size: [0.5, 0.1, 2.1], at: [-1.6, 1.62, 0], color: TRIM },
+      { size: [0.55, 0.32, 0.08], at: [-1.6, 1.55, 1.07], color: WHITE },
+      { size: [0.55, 0.32, 0.08], at: [-1.6, 1.55, -1.07], color: WHITE },
+      { size: [0.12, 0.6, 0.1], at: [-1.55, 1.25, 0.6], color: TRIM },
+      { size: [0.12, 0.6, 0.1], at: [-1.55, 1.25, -0.6], color: TRIM },
+      // Front splitter, side skirts, air scoop and exhausts
+      { size: [0.45, 0.1, 1.95], at: [1.72, 0.32, 0], color: TRIM },
+      { size: [1.15, 0.16, 0.14], at: [0, 0.38, 0.87], color: WHITE },
+      { size: [1.15, 0.16, 0.14], at: [0, 0.38, -0.87], color: WHITE },
+      { size: [0.45, 0.16, 0.5], at: [0.95, 1.04, 0], color: TRIM },
+      { size: [0.25, 0.14, 0.18], at: [-1.75, 0.45, 0.4], color: HUB },
+      { size: [0.25, 0.14, 0.18], at: [-1.75, 0.45, -0.4], color: HUB },
+    );
+  }
   for (const x of [-0.95, 0.95]) {
     for (const z of [-0.85, 0.85]) {
       blocks.push({ size: [0.75, 0.7, 0.35], at: [x, 0.36, z], color: TYRE });

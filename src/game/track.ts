@@ -15,6 +15,8 @@ export interface TrackDefinition {
   halfWidth: number;
   /** Share of the usual green strips, the rest turning yellow. 1 if left out. */
   green?: number;
+  /** How far the start and finish line is moved along the first straight. 0 if left out. */
+  startAt?: number;
   vertices: TrackVertex[];
 }
 
@@ -59,6 +61,8 @@ export interface Track {
   corners: Corner[];
   /** The upgrades of the car this road is set up for. */
   upgrades: Upgrades;
+  /** That car's speed before upgrades; see CarSpec. */
+  carSpeed: number;
   sample(s: number): TrackSample;
 }
 
@@ -67,12 +71,12 @@ export function wrap(s: number, length: number): number {
 }
 
 /** The same road as driven by an upgraded car. */
-export function withUpgrades(track: Track, upgrades: Upgrades): Track {
+export function withUpgrades(track: Track, upgrades: Upgrades, carSpeed = 1): Track {
   const corners = track.corners.map((corner) => ({ ...corner, upgrades }));
-  return { ...track, upgrades, corners };
+  return { ...track, upgrades, carSpeed, corners };
 }
 
-export function buildTrack({ name, halfWidth, vertices, green = 1 }: TrackDefinition): Track {
+export function buildTrack({ name, halfWidth, vertices, green = 1, startAt = 0 }: TrackDefinition): Track {
   const n = vertices.length;
 
   const fillets = vertices.map((p, i) => {
@@ -146,7 +150,16 @@ export function buildTrack({ name, halfWidth, vertices, green = 1 }: TrackDefini
     };
   }
 
-  return { name, halfWidth, length: total, corners, upgrades: STOCK, sample };
+  return {
+    name,
+    halfWidth,
+    length: total,
+    // Distances are counted from the line, wherever it has been moved to.
+    corners: corners.map((corner) => ({ ...corner, start: corner.start - startAt })),
+    upgrades: STOCK,
+    carSpeed: 1,
+    sample: (at) => sample(at + startAt),
+  };
 }
 
 export const LEVEL_1: TrackDefinition = {

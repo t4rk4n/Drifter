@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { buildCar } from './cars';
+import { type CarId, CARS } from './upgrades';
 
 const WIDTH = 640;
 const HEIGHT = 340;
 
-const cache = new Map<number, string>();
+const cache = new Map<CarId, string>();
 
 /** A picture of a car seen from its front corner, as a data URL. */
-export function carPreview(paint: number): string {
-  const known = cache.get(paint);
+export function carPreview(id: CarId): string {
+  const known = cache.get(id);
   if (known) return known;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -20,7 +21,7 @@ export function carPreview(paint: number): string {
   sun.position.set(3, 8, 5);
   scene.add(sun);
 
-  const { car, flame } = buildCar(paint);
+  const { car, flame } = buildCar(CARS[id].paint, id === 'blue');
   flame.visible = false;
   scene.add(car);
 
@@ -42,6 +43,6 @@ export function carPreview(paint: number): string {
 
   renderer.dispose();
   renderer.forceContextLoss();
-  cache.set(paint, url);
+  cache.set(id, url);
   return url;
 }

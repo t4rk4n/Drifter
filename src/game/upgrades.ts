@@ -1,3 +1,5 @@
+import { TUNING } from './config';
+
 export type Upgrade = 'engine' | 'tires' | 'turbo';
 export type Upgrades = Readonly<Record<Upgrade, number>>;
 
@@ -23,3 +25,25 @@ export function affordable(wanted: Partial<Record<Upgrade, unknown>>, points: nu
   }
   return result;
 }
+
+export type CarId = 'red' | 'blue';
+
+export interface CarSpec {
+  name: string;
+  paint: number;
+  /** Stars it costs to buy. */
+  price: number;
+  /** Speed before upgrades, compared with the red racer. Strips are not affected. */
+  speed: number;
+}
+
+export const CARS: Record<CarId, CarSpec> = {
+  red: { name: 'Red racer', paint: 0xe63329, price: 0, speed: 1 },
+  // As fast as a red racer with a full engine.
+  blue: {
+    name: 'Blue bolt',
+    paint: 0x1f6fe5,
+    price: 20,
+    speed: 1 + TUNING.upgrade.engineSpeed * MAX_LEVEL,
+  },
+};

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CAMERA, followTarget } from './camera';
 import { buildCar } from './cars';
+import { type CarId, CARS } from './upgrades';
 import type { CarState } from './physics';
 import { buildScenery } from './scenery';
 import { asphaltTexture, checkerTexture, groundTexture } from './textures';
@@ -143,7 +144,7 @@ const SKID_COUNT = 900;
 const PUFF_COUNT = 70;
 const PUFF_LIFE = 0.6;
 
-export function createScene(container: HTMLElement, track: Track) {
+export function createScene(container: HTMLElement, track: Track, car: CarId) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -168,7 +169,7 @@ export function createScene(container: HTMLElement, track: Track) {
   addRoad(scene, track);
   scene.add(buildScenery(track));
 
-  const model = buildCar(0xe63329);
+  const model = buildCar(CARS[car].paint, car === 'blue');
   scene.add(model.car);
 
   // Skid marks: a ring buffer of small dark squares under the rear wheels.

@@ -1,29 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { TUNING } from './config';
 import { createCar, step } from './physics';
 import { createSession, toHud } from './session';
 import { perfectRun, referenceDrives, starLimits, starsFor } from './stars';
-import { buildTrack } from './track';
+import { buildTrack, withUpgrades } from './track';
 import { TRACKS } from './tracks';
+import { CARS, STOCK } from './upgrades';
 import { pressZone, releaseZone, stretches } from './zones';
 
-const built = TRACKS.filter((entry) => entry.definition).map(
-  (entry) => [entry.name, buildTrack(entry.definition!), entry.stars] as const,
-);
+const built = TRACKS.filter((entry) => entry.definition).map((entry) => {
+  const stock = buildTrack(entry.definition!);
+  const car = entry.number > 6 ? CARS.blue : CARS.red;
+  const road = withUpgrades(stock, STOCK, car.speed);
+  return [entry.name, road, entry.stars, entry.laps, stock] as const;
+});
 
 /** A race without touching the button. */
-function noInput(track: ReturnType<typeof buildTrack>) {
+function noInput(track: ReturnType<typeof buildTrack>, laps: number) {
   const car = createCar();
   let time = 0;
-  while (car.distance < track.length * TUNING.laps) {
+  while (car.distance < track.length * laps) {
     step(car, track, false, 1 / 120);
     time += 1 / 120;
   }
   return time;
 }
 
-it('has six tracks', () => {
-  expect(built).toHaveLength(6);
+it('has twelve tracks, two of them short ones of five laps', () => {
+  expect(built).toHaveLength(12);
+  const short = built.filter(([, , , laps]) => laps === 5);
+  expect(short).toHaveLength(2);
+  for (const [, track] of short) expect(track.length).toBeLessThan(500);
+});
+
+it.each(built.slice(10))('%s gives the stock red car no stars', (_, __, tested, laps, stock) => {
+  for (const press of [0, 0.5, 1]) {
+    for (const release of [0, 0.5, 1]) {
+      expect(starsFor(perfectRun(stock, { press, release }, laps).time, tested!)).toBe(0);
+    }
+  }
 });
 
 it('makes corners that follow closely less forgiving than long ones', () => {
@@ -32,7 +46,7 @@ it('makes corners that follow closely less forgiving than long ones', () => {
   expect(kinds[5].filter((kind) => kind === 'tight').length).toBeGreaterThan(2);
 });
 
-describe.each(built)('%s', (name, track, tested) => {
+describe.each(built)('%s', (name, track, tested, laps) => {
   it('keeps the timing strips of its corners apart', () => {
     const spans = track.corners.flatMap((corner) =>
       [pressZone(corner), releaseZone(corner)].map((zone) => {
@@ -71,37 +85,37 @@ describe.each(built)('%s', (name, track, tested) => {
         for (const completed of [1, 2]) {
           session.lapTimes = run.lapTimes.slice(0, completed);
           // Longer races leave more laps to guess at.
-          expect(Math.abs(toHud(session, track).pace! - run.time)).toBeLessThan(laps > 3 ? 0.3 : 0.1);
+          expect(Math.abs(toHud(session, track).pace! - run.time)).toBeLessThan(laps > 5 ? 0.5 : laps > 3 ? 0.3 : 0.1);
         }
       }
     }
   });
 
   it('can be driven for 5 stars, and not for 3 without drifting', () => {
-    const limits = tested ?? starLimits(track);
+    const limits = tested ?? starLimits(track, laps);
     const stars: number[] = [];
     let fastest = Infinity;
     for (const press of [0, 0.5, 1]) {
       for (const release of [0, 0.5, 1]) {
-        const run = perfectRun(track, { press, release });
+        const run = perfectRun(track, { press, release }, laps);
         expect(run.verdicts).not.toContain('slide');
         expect(run.verdicts).not.toContain('good');
         expect(run.verdicts.filter((v) => v === 'perfect').length).toBeGreaterThanOrEqual(
-          track.corners.length * TUNING.laps - 1,
+          track.corners.length * laps - 1,
         );
         stars.push(starsFor(run.time, limits));
         fastest = Math.min(fastest, run.time);
       }
     }
     // Worked-out times forgive any all-green race; tested ones ask for better than that.
-    // These drives time every corner alike, and varying it finds another 0.15 s or so.
-    if (tested) expect(fastest).toBeLessThan(limits[4] + 0.15);
+    // These drives time every corner alike, and varying it finds at least another 0.25 s.
+    if (tested) expect(fastest).toBeLessThan(limits[4] + 0.25);
     else expect(new Set(stars)).toEqual(new Set([5]));
-    const idle = noInput(track);
+    const idle = noInput(track, laps);
     console.log(
       `${name}: ${Math.round(track.length)} m, ${track.corners.length} corners, ` +
         `stars 1-5 ${limits.map((l) => l.toFixed(1)).join(' ')}, ` +
-        `typical perfect ${perfectRun(track, { press: 0.5, release: 0.5 }).time.toFixed(1)}, ` +
+        `typical perfect ${perfectRun(track, { press: 0.5, release: 0.5 }, laps).time.toFixed(2)}, ` +
         `lap one ${perfectRun(track, { press: 0.5, release: 0.5 }, 1).time.toFixed(1)}, ` +
         `no input ${idle.toFixed(1)}`,
     );

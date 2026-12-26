@@ -33,6 +33,10 @@ npm run dev
 The first visit starts with a tutorial. After that the game opens on the main menu:
 **Race**, **Track**, **Garage** and **Tutorial**. Tracks are listed in `tracks.ts`.
 
+Once the red racer is maxed out, the blue bolt can be bought for 20 stars. It is as fast as a
+red racer with a full engine, keeps each track's normal strips, and has its own upgrades. Tracks 7 to 12 are made for it, and
+8 and 10 are short ones of five laps.
+
 Menus work with the arrow keys, Enter or Space to choose, and Esc or Backspace to go back.
 
 Every star collected is an upgrade point, spent in the **Garage** on engine, tires or turbo, up

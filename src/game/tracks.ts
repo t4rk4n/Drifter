@@ -1,3 +1,4 @@
+import { TUNING } from './config';
 import type { TrackDefinition } from './track';
 
 export interface TrackEntry {
@@ -6,6 +7,7 @@ export interface TrackEntry {
   name: string;
   /** Missing until the track has been built. */
   definition?: TrackDefinition;
+  laps: number;
   /** Race times for 1 to 5 stars set by hand; otherwise they are worked out from the track. */
   stars?: number[];
 }
@@ -30,6 +32,11 @@ type Vertex = [x: number, y: number, radius: number];
  */
 function layout(name: string, vertices: Vertex[], halfWidth = 6): TrackDefinition {
   return { name, halfWidth, vertices: vertices.map(([x, y, radius]) => ({ x, y, radius })) };
+}
+
+/** The same road seen in a mirror, so that left turns become right turns. */
+function mirrored(track: TrackDefinition): TrackDefinition {
+  return { ...track, vertices: track.vertices.map((v) => ({ ...v, y: -v.y })) };
 }
 
 /** In order of difficulty. */
@@ -108,6 +115,88 @@ const BUILT: TrackDefinition[] = [
     ],
     5.5,
   ),
+  // Tracks 7 to 12 are meant for the blue car.
+  layout('Harbour', [
+    [8, 12, 31],
+    [195, -6, 35],
+    [225, 86, 27],
+    [153, 135, 32],
+    [190, 230, 32],
+    [40, 230, 35],
+    [-43, 124, 31],
+  ]),
+  // Short, five laps.
+  layout('Bullring', [
+    [-10, 11, 31],
+    [137, 0, 29],
+    [161, 119, 24],
+    [70, 69, 30],
+    [-8, 115, 23],
+  ]),
+  // A longer mirror image of The Notch.
+  {
+    ...mirrored(
+      layout('Back Notch', [
+        [0, 0, 28],
+        [216, 0, 36],
+        [216, 156, 32],
+        [126, 198, 24],
+        [102, 106, 27],
+        [0, 98, 24],
+      ]),
+    ),
+  },
+  // Short, five laps.
+  mirrored(
+  layout('Pocket Rocket', [
+      [-9, 8, 27],
+      [113, 22, 50],
+      [168, 100, 24],
+      [98, 135, 22],
+      [65, 73, 22],
+      [-11, 99, 22],
+    ]),
+  ),
+  // Narrow, one corner on top of another, and less green.
+  {
+    ...layout(
+      'Gauntlet',
+      [
+        [-6, -9, 28],
+        [77, -28, 25],
+        [121, 77, 31],
+        [221, 71, 29],
+        [244, -18, 26],
+        [320, 10, 31],
+        [321, 164, 28],
+        [192, 115, 33],
+        [132, 182, 30],
+        [-5, 133, 26],
+      ],
+      5,
+    ),
+    green: 0.5,
+  },
+  {
+    ...layout(
+      'Dragon Back',
+      [
+        [1, 4, 36],
+        [257, 12, 27],
+        [285, 85, 22],
+        [173, 113, 22],
+        [249, 212, 31],
+        [136, 228, 25],
+        [124, 119, 26],
+        [39, 110, 22],
+        [70, 205, 22],
+        [-11, 209, 27],
+        [-51, 83, 37],
+      ],
+      5,
+    ),
+    green: 0.45,
+  },
 ];
 
 /** Five-star race times from play testing, in seconds. */
@@ -118,20 +207,49 @@ const FIVE_STARS: Record<number, number> = {
   4: 59.5,
   5: 52,
   6: 44,
+  7: 51,
+  8: 47,
+  9: 45,
+  10: 46.5,
+  11: 64.5,
+  12: 69.5,
 };
 
 /** Times for 1 to 5 stars: each star fewer allows a quarter of a second more. */
 const steps = (fiveStars: number) => [4, 3, 2, 1, 0].map((missing) => fiveStars + missing * 0.25);
 
 /** Raised when a track changes shape, so its old best times are forgotten. */
-const SHAPE: Record<number, number> = { 4: 2 };
+const SHAPE: Record<number, number> = { 1: 2, 2: 2, 3: 2, 4: 3, 5: 2, 6: 2, 7: 2, 8: 2, 9: 3, 10: 2, 11: 2, 12: 2 };
 
-/** The first ten tracks have no requirements to enter. */
-export const TRACKS: TrackEntry[] = Array.from({ length: 10 }, (_, i) => ({
+/** Tracks that are not the usual number of laps. */
+const LAPS: Record<number, number> = { 8: 5, 10: 5 };
+
+/**
+ * Metres the start and finish line is moved down the first straight, about halfway, so that
+ * a lap does not end right out of its last corner.
+ */
+const START_AT: Record<number, number> = {
+  1: 50,
+  2: 69,
+  3: 58,
+  4: 21,
+  5: 99,
+  6: 22,
+  7: 40,
+  8: 46,
+  9: 76,
+  10: 35,
+  11: 21,
+  12: 100,
+};
+
+/** None of the tracks has requirements to enter. */
+export const TRACKS: TrackEntry[] = Array.from({ length: BUILT.length }, (_, i) => ({
   id: SHAPE[i + 1] ? `track${i + 1}-${SHAPE[i + 1]}` : `track${i + 1}`,
   number: i + 1,
-  name: BUILT[i]?.name ?? 'Coming soon',
-  definition: BUILT[i],
+  name: BUILT[i].name,
+  laps: LAPS[i + 1] ?? TUNING.laps,
+  definition: { ...BUILT[i], startAt: START_AT[i + 1] },
   stars: FIVE_STARS[i + 1] === undefined ? undefined : steps(FIVE_STARS[i + 1]),
 }));
 

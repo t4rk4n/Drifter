@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Hud, type TutorialView } from './Hud';
-import { loadUpgrades } from './garage';
+import { carUpgrades, drivingCar } from './garage';
 import { loadBest, markTutorialDone, saveBest } from './progress';
 import { isBack } from './menuKeys';
 import { createScene } from './scene';
@@ -8,7 +8,7 @@ import { referenceDrives, starLimits } from './stars';
 import { createSession, type HudState, togglePause, toHud, updateSession } from './session';
 import { buildTrack, withUpgrades } from './track';
 import { type TrackEntry, TUTORIAL_TRACK } from './tracks';
-import { STOCK } from './upgrades';
+import { CARS } from './upgrades';
 import {
   continueTutorial,
   createTutorial,
@@ -32,24 +32,25 @@ export function Game({ entry, tutorial, onExit, onNext }: Props) {
     [entry, tutorial],
   );
   // The tutorial is driven in the stock car.
+  const car = tutorial ? 'red' : drivingCar();
   const track = useMemo(
-    () => withUpgrades(road, tutorial ? STOCK : loadUpgrades()),
-    [road, tutorial],
+    () => (tutorial ? road : withUpgrades(road, carUpgrades(car), CARS[car].speed)),
+    [road, tutorial, car],
   );
   // The tutorial is not rated.
-  const limits = useMemo(() => (tutorial ? null : (entry.stars ?? starLimits(road))), [entry, road, tutorial]);
-  const reference = useMemo(() => (tutorial ? [] : referenceDrives(track)), [track, tutorial]);
+  const limits = useMemo(() => (tutorial ? null : (entry.stars ?? starLimits(road, entry.laps))), [entry, road, tutorial]);
+  const reference = useMemo(() => (tutorial ? [] : referenceDrives(track, entry.laps)), [entry, track, tutorial]);
   const stage = useRef<HTMLDivElement>(null);
   const [hud, setHud] = useState<HudState | null>(null);
   const [lesson, setLesson] = useState<TutorialView | null>(null);
   const menu = useRef({ resume: () => {}, restart: () => {}, proceed: () => {} });
 
   useEffect(() => {
-    const scene = createScene(stage.current!, track);
+    const scene = createScene(stage.current!, track, car);
     const newSession = () => {
       const session = tutorial
         ? createSession(null, Infinity)
-        : createSession(loadBest(entry.id), undefined, reference);
+        : createSession(loadBest(entry.id), entry.laps, reference);
       session.phase = 'countdown';
       return session;
     };
@@ -137,7 +138,7 @@ export function Game({ entry, tutorial, onExit, onNext }: Props) {
       window.removeEventListener('blur', release);
       scene.dispose();
     };
-  }, [entry, tutorial, track, onExit]);
+  }, [entry, tutorial, track, car, onExit]);
 
   return (
     <div className="game">

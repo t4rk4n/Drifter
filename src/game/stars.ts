@@ -62,10 +62,10 @@ export function referenceDrives(track: Track, laps: number = TUNING.laps): numbe
 const ALLOWANCE = [1.3, 1.18, 1.1, 1.045, 1];
 
 /** The time limit for 1, 2, 3, 4 and 5 stars, for tracks without times of their own. */
-export function starLimits(track: Track): number[] {
+export function starLimits(track: Track, laps: number = TUNING.laps): number[] {
   // The slowest of the perfect runs, so that any all-green race earns 5 stars.
   const perfect = Math.max(
-    ...[0, 1].flatMap((press) => [0, 1].map((release) => perfectRun(track, { press, release }).time)),
+    ...[0, 1].flatMap((press) => [0, 1].map((release) => perfectRun(track, { press, release }, laps).time)),
   );
   return ALLOWANCE.map((factor) => perfect * factor);
 }

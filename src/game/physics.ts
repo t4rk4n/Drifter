@@ -97,7 +97,8 @@ function boost(car: CarState, track: Track, kind: 'super' | 'perfect' | 'good') 
   car.speed = Math.min(car.speed + kick, T.boostSpeed * engineFactor(track));
 }
 
-const engineFactor = (track: Track) => 1 + T.upgrade.engineSpeed * track.upgrades.engine;
+const engineFactor = (track: Track) =>
+  track.carSpeed * (1 + T.upgrade.engineSpeed * track.upgrades.engine);
 
 /** A press on the strips before a corner starts a drift; its colour counts at the release. */
 function pressOnStrips(car: CarState, track: Track) {

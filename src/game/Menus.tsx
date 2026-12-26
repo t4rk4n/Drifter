@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { earned } from './garage';
+import { drivingCar, earned } from './garage';
 import { Stars } from './Hud';
 import { useBack } from './menuKeys';
+import { TUNING } from './config';
 import { clock, loadBest } from './progress';
+import { CARS } from './upgrades';
 import { nextTrack, type TrackEntry, TRACKS } from './tracks';
 
 const PER_PAGE = 6;
@@ -18,6 +20,7 @@ interface MainProps {
 }
 
 export function MainMenu({ selected, onRace, onTracks, onGarage, onTutorial }: MainProps) {
+  const car = CARS[drivingCar()];
   return (
     <div className="screen">
       <div className="card menu">
@@ -25,7 +28,7 @@ export function MainMenu({ selected, onRace, onTracks, onGarage, onTutorial }: M
         <button type="button" autoFocus onClick={onRace}>
           Race
           <small>
-            Track {selected.number} · {selected.name}
+            Track {selected.number} · {selected.name} · {car.name}
           </small>
         </button>
         <button type="button" onClick={onTracks}>
@@ -72,7 +75,10 @@ export function TrackSelect({ selected, onSelect, onBack }: TracksProps) {
                 onClick={() => onSelect(track)}
               >
                 <strong>Track {track.number}</strong>
-                <span>{track.name}</span>
+                <span>
+                  {track.name}
+                  {track.laps !== TUNING.laps && ` · ${track.laps} laps`}
+                </span>
                 <Stars count={earned(track, best)} />
                 <small>{best === null ? 'Not finished' : `Best ${clock(best)}`}</small>
               </button>

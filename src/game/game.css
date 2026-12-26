@@ -433,7 +433,17 @@ kbd {
 }
 
 .menu button.owned .preview {
-  width: 240px;
+  width: 100%;
+  max-width: 240px;
+}
+
+.cars {
+  display: flex;
+  gap: 12px;
+}
+
+.cars button {
+  flex: 1;
 }
 
 .pips .unsaved {

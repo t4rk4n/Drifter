@@ -1,10 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadUpgrades, resetUpgrades, saveUpgrades, totalStars } from './garage';
+import {
+  buyCar,
+  carUpgrades,
+  drive,
+  drivingCar,
+  firstCarMaxed,
+  freePoints,
+  giveBlueCar,
+  ownedCars,
+  resetGarage,
+  saveUpgrades,
+  totalStars,
+} from './garage';
 import { useBack } from './menuKeys';
 import { carPreview } from './preview';
-import { MAX_LEVEL, MAX_POINTS, pointsSpent, type Upgrade, UPGRADES } from './upgrades';
-
-const RED_RACER = { name: 'Red racer', paint: 0xe63329 };
+import {
+  type CarId,
+  CARS,
+  MAX_LEVEL,
+  MAX_POINTS,
+  pointsSpent,
+  type Upgrade,
+  UPGRADES,
+} from './upgrades';
 
 const UPGRADE_TEXT: Record<Upgrade, { name: string; effect: string }> = {
   engine: { name: 'Engine', effect: 'Faster, but much of the green turns yellow' },
@@ -12,45 +30,91 @@ const UPGRADE_TEXT: Record<Upgrade, { name: string; effect: string }> = {
   turbo: { name: 'Turbo', effect: 'Dark green: hit it twice for a super boost' },
 };
 
-const Preview = () => (
-  <img className="preview" src={carPreview(RED_RACER.paint)} alt={RED_RACER.name} />
+const Preview = ({ car }: { car: CarId }) => (
+  <img className="preview" src={carPreview(car)} alt={CARS[car].name} />
 );
 
-function CarList({ onSelect, onBack }: { onSelect: () => void; onBack: () => void }) {
-  const [asked, setAsked] = useState(false);
-  const spent = pointsSpent(loadUpgrades());
-  const maxed = spent === MAX_POINTS;
+function CarList({ onSelect, onBack }: { onSelect: (car: CarId) => void; onBack: () => void }) {
+  const [, setChanges] = useState(0);
+  const refresh = () => setChanges((n) => n + 1);
+  const owned = ownedCars();
+  const driving = drivingCar();
+  const maxed = firstCarMaxed();
+  const free = freePoints();
+  const { name, price } = CARS.blue;
   useBack(onBack);
 
   return (
     <div className="screen">
-      <div className="card menu">
+      <div className="card menu wide">
         <h1>GARAGE</h1>
-        <button type="button" className="owned" autoFocus onClick={onSelect}>
-          <Preview />
-          <strong>{RED_RACER.name}</strong>
-          <small>
-            Upgrades {spent}/{MAX_POINTS}
-          </small>
-        </button>
-        <button type="button" disabled={!maxed} onClick={() => setAsked(true)}>
-          Buy new car
-          {!maxed && <small>Max out the {RED_RACER.name} first</small>}
-        </button>
-        {asked && <p>New cars are coming soon.</p>}
+        <div className="cars">
+          {owned.map((car) => (
+            <button
+              type="button"
+              className="owned"
+              autoFocus={car === driving}
+              key={car}
+              onClick={() => onSelect(car)}
+            >
+              <Preview car={car} />
+              <strong>{CARS[car].name}</strong>
+              <small>
+                Upgrades {pointsSpent(carUpgrades(car))}/{MAX_POINTS}
+                {car === driving && ' · Driving'}
+              </small>
+            </button>
+          ))}
+          {!owned.includes('blue') && (
+            <button
+              type="button"
+              className="owned"
+              disabled={!maxed || free < price}
+              onClick={() => {
+                buyCar('blue');
+                refresh();
+              }}
+            >
+              <Preview car="blue" />
+              <strong>
+                Buy {name} · {price} ★
+              </strong>
+              <small>
+                {maxed
+                  ? `You have ${free} of the ${price} stars`
+                  : `Max out the ${CARS.red.name} first`}
+              </small>
+            </button>
+          )}
+        </div>
         <button type="button" onClick={onBack}>
           Back
         </button>
+        {import.meta.env.DEV && !owned.includes('blue') && (
+          <button
+            type="button"
+            className="dev"
+            onClick={() => {
+              giveBlueCar();
+              refresh();
+            }}
+          >
+            DEV · get the {name} for free
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-function UpgradeScreen({ onBack }: { onBack: () => void }) {
-  const [saved, setSaved] = useState(loadUpgrades);
+function UpgradeScreen({ car, onBack }: { car: CarId; onBack: () => void }) {
+  const { name } = CARS[car];
+  const [saved, setSaved] = useState(() => carUpgrades(car));
   const [draft, setDraft] = useState(saved);
+  const [driving, setDriving] = useState(() => drivingCar() === car);
   const stars = totalStars();
-  const free = Math.max(0, stars - pointsSpent(draft));
+  // What is free already has the saved points taken off.
+  const free = Math.max(0, freePoints() - pointsSpent(draft) + pointsSpent(saved));
   const changed = UPGRADES.some((kind) => draft[kind] !== saved[kind]);
   useBack(onBack);
   const card = useRef<HTMLDivElement>(null);
@@ -61,18 +125,28 @@ function UpgradeScreen({ onBack }: { onBack: () => void }) {
   return (
     <div className="screen">
       <div className="card menu wide" ref={card}>
-        <Preview />
+        <Preview car={car} />
         <p>
-          {RED_RACER.name} · <strong>{free}</strong> of {stars} points left. Every star is a point.
+          {name} · <strong>{free}</strong> of {stars} stars left to spend.
         </p>
+        <button
+          type="button"
+          disabled={driving}
+          onClick={() => {
+            drive(car);
+            setDriving(true);
+          }}
+        >
+          {driving ? 'Driving this car' : 'Drive this car'}
+        </button>
         {UPGRADES.map((kind) => {
-          const { name, effect } = UPGRADE_TEXT[kind];
+          const text = UPGRADE_TEXT[kind];
           const level = draft[kind];
           return (
             <div className="upgrade" key={kind}>
               <div>
-                <strong>{name}</strong>
-                <small>{effect}</small>
+                <strong>{text.name}</strong>
+                <small>{text.effect}</small>
               </div>
               <span className="pips" aria-label={`${level} of ${MAX_LEVEL}`}>
                 {'■'.repeat(saved[kind])}
@@ -81,7 +155,7 @@ function UpgradeScreen({ onBack }: { onBack: () => void }) {
               </span>
               <button
                 type="button"
-                aria-label={`Less ${name}`}
+                aria-label={`Less ${text.name}`}
                 disabled={level === saved[kind]}
                 onClick={() => change(kind, -1)}
               >
@@ -89,7 +163,7 @@ function UpgradeScreen({ onBack }: { onBack: () => void }) {
               </button>
               <button
                 type="button"
-                aria-label={`More ${name}`}
+                aria-label={`More ${text.name}`}
                 disabled={level === MAX_LEVEL || free === 0}
                 onClick={() => change(kind, 1)}
               >
@@ -102,7 +176,7 @@ function UpgradeScreen({ onBack }: { onBack: () => void }) {
           type="button"
           disabled={!changed}
           onClick={() => {
-            saveUpgrades(draft);
+            saveUpgrades(car, draft);
             setSaved(draft);
           }}
         >
@@ -117,12 +191,11 @@ function UpgradeScreen({ onBack }: { onBack: () => void }) {
             type="button"
             className="dev"
             onClick={() => {
-              resetUpgrades();
-              setSaved(loadUpgrades());
-              setDraft(loadUpgrades());
+              resetGarage();
+              onBack();
             }}
           >
-            DEV · reset upgrades
+            DEV · reset garage
           </button>
         )}
       </div>
@@ -131,10 +204,10 @@ function UpgradeScreen({ onBack }: { onBack: () => void }) {
 }
 
 export function Garage({ onBack }: { onBack: () => void }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<CarId | null>(null);
   return open ? (
-    <UpgradeScreen onBack={() => setOpen(false)} />
+    <UpgradeScreen car={open} onBack={() => setOpen(null)} />
   ) : (
-    <CarList onSelect={() => setOpen(true)} onBack={onBack} />
+    <CarList onSelect={setOpen} onBack={onBack} />
   );
 }
