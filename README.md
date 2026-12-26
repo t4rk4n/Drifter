@@ -13,8 +13,19 @@ npm run dev
 ## Controls
 
 - The car steers itself and the gas is always on.
-- **Space** on a straight brakes.
-- **Space** held in a turn drifts. Release in the green zone for a boost.
+- Press and hold **Space** on the strip before a turn to drift, and let go on the strip at
+  the exit. The two colours decide what happens:
+
+  | Press \ Release | Green         | Yellow        | Red       |
+  | --------------- | ------------- | ------------- | --------- |
+  | **Green**       | Maximum boost | Small boost   | No boost  |
+  | **Yellow**      | Small boost   | No boost      | Slide out |
+  | **Red**         | No boost      | Slide out     | Slide out |
+
+- Letting go before the exit strip, or holding past it, slides out.
+- **Space** away from the strips brakes.
+- In development mode, a timing bar is shown to help with tuning.
+- **Esc** pauses and opens a menu to resume or restart. Resuming counts down from 3.
 - **R** restarts.
 
 ## Layout

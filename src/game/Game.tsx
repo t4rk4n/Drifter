@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Hud } from './Hud';
 import { createScene } from './scene';
-import { createSession, type HudState, toHud, updateSession } from './session';
+import { createSession, type HudState, togglePause, toHud, updateSession } from './session';
 import { buildTrack, LEVEL_1 } from './track';
 import './game.css';
 
@@ -17,6 +17,7 @@ function loadBest(): number | null {
 export function Game() {
   const stage = useRef<HTMLDivElement>(null);
   const [hud, setHud] = useState<HudState>(() => toHud(createSession(loadBest()), track));
+  const menu = useRef({ resume: () => {}, restart: () => {} });
 
   useEffect(() => {
     const scene = createScene(stage.current!, track);
@@ -29,17 +30,20 @@ export function Game() {
     const release = () => {
       held = false;
     };
+    const restart = () => {
+      session = createSession(loadBest());
+      session.phase = 'countdown';
+      scene.reset();
+    };
+    menu.current = { resume: () => togglePause(session), restart };
     const keyDown = (event: KeyboardEvent) => {
+      if (event.code === 'Escape' && !event.repeat) togglePause(session);
       if (event.code === 'Space') {
         event.preventDefault();
         held = true;
         if (session.phase === 'ready') session.phase = 'countdown';
       }
-      if (event.code === 'KeyR' && !event.repeat) {
-        session = createSession(loadBest());
-        session.phase = 'countdown';
-        scene.reset();
-      }
+      if (event.code === 'KeyR' && !event.repeat) restart();
     };
     const keyUp = (event: KeyboardEvent) => {
       if (event.code === 'Space') release();
@@ -58,7 +62,8 @@ export function Game() {
         }
         pending -= STEP;
       }
-      scene.render(session.car, elapsed);
+      // No time passes on screen while the race is held.
+      scene.render(session.car, session.paused || session.resume > 0 ? 0 : elapsed);
       setHud(toHud(session, track));
       frame = requestAnimationFrame(tick);
     };
@@ -79,7 +84,12 @@ export function Game() {
   return (
     <div className="game">
       <div className="stage" ref={stage} />
-      <Hud hud={hud} trackName={track.name} />
+      <Hud
+        hud={hud}
+        trackName={track.name}
+        onResume={() => menu.current.resume()}
+        onRestart={() => menu.current.restart()}
+      />
     </div>
   );
 }

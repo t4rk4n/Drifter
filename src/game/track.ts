@@ -128,9 +128,9 @@ export const LEVEL_1: TrackDefinition = {
   vertices: [
     { x: 0, y: 0, radius: 22 },
     { x: 160, y: 0, radius: 30 },
-    { x: 160, y: 110, radius: 28 },
-    { x: 90, y: 110, radius: 22 },
-    { x: 90, y: 60, radius: 18 },
-    { x: 0, y: 60, radius: 22 },
+    { x: 160, y: 140, radius: 28 },
+    { x: 80, y: 140, radius: 22 },
+    { x: 80, y: 72, radius: 18 },
+    { x: 0, y: 72, radius: 22 },
   ],
 };

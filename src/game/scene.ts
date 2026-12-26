@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CarState } from './physics';
 import { asphaltTexture, checkerTexture, grassTexture } from './textures';
 import type { Track } from './track';
+import { type Colour, pressZone, releaseZone, stretches } from './zones';
 
 /** World position of a point `offset` metres beside the track centre. */
 function beside(track: Track, s: number, offset: number, height: number): THREE.Vector3 {
@@ -92,7 +93,7 @@ function addScenery(scene: THREE.Scene, track: Track) {
 
   for (let placed = 0, tries = 0; placed < 140 && tries < 3000; tries++) {
     const x = -60 + random() * 280;
-    const z = -60 + random() * 230;
+    const z = -60 + random() * 260;
     if (centre.some((p) => Math.hypot(p.x - x, p.y - z) < track.halfWidth + 9)) continue;
     const t = new THREE.Mesh(trunk, wood);
     t.position.set(x, 1, z);
@@ -100,6 +101,38 @@ function addScenery(scene: THREE.Scene, track: Track) {
     c.position.set(x, 4.2, z);
     scene.add(t, c);
     placed++;
+  }
+}
+
+const ZONE_COLOURS: Record<Colour, THREE.Color> = {
+  red: new THREE.Color(0xe0261c),
+  yellow: new THREE.Color(0xffc400),
+  green: new THREE.Color(0x12d65a),
+};
+
+/** Strips along both road edges: where to press before each corner, and where to let go. */
+function addZoneStrips(scene: THREE.Scene, track: Track) {
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const half = track.halfWidth;
+
+  for (const corner of track.corners) {
+    for (const zone of [pressZone(), releaseZone(corner)]) {
+      for (const { from, to, colour } of stretches(zone)) {
+        for (const side of [-1, 1]) {
+          const geometry = ribbon(
+            track,
+            corner.start + from,
+            corner.start + to,
+            side * half,
+            side * (half + 1.6),
+            // Just above the curbs, so a zone replaces them where the two meet.
+            0.11,
+            () => ZONE_COLOURS[colour],
+          );
+          scene.add(new THREE.Mesh(geometry, material));
+        }
+      }
+    }
   }
 }
 
@@ -142,10 +175,11 @@ export function createScene(container: HTMLElement, track: Track) {
     ),
   );
 
-  const red = new THREE.Color(0xd8322a);
+  // Curbs stay neutral: red, yellow and green are reserved for the timing strips.
+  const grey = new THREE.Color(0x8b9099);
   const white = new THREE.Color(0xf2f2f2);
   const curbs = flat({ vertexColors: true });
-  const stripes = (s: number) => (Math.floor(s / 3) % 2 ? red : white);
+  const stripes = (s: number) => (Math.floor(s / 3) % 2 ? grey : white);
   for (const corner of track.corners) {
     const end = corner.start + corner.length;
     for (const side of [-1, 1]) {
@@ -163,6 +197,7 @@ export function createScene(container: HTMLElement, track: Track) {
   );
 
   addScenery(scene, track);
+  addZoneStrips(scene, track);
 
   const model = buildCar();
   scene.add(model.car);
@@ -207,9 +242,10 @@ export function createScene(container: HTMLElement, track: Track) {
         light.material.color.set(state.braking ? 0xff2a2a : 0x661111);
       }
       model.flame.visible = state.boost > 0;
-      model.flame.scale.x = 0.7 + Math.random() * 0.6;
+      if (dt > 0) model.flame.scale.x = 0.7 + Math.random() * 0.6;
 
-      if ((state.drift || state.braking) && state.speed > 8) {
+      // A paused frame (dt 0) must not pile up new marks.
+      if (dt > 0 && (state.drift || state.spin || state.braking) && state.speed > 8) {
         for (const side of [-1.1, 1.1]) {
           mark.position.set(
             position.x - Math.cos(heading) * 1.4 - Math.sin(heading) * side,

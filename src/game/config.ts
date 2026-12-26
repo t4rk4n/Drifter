@@ -10,24 +10,37 @@ export const TUNING = {
   slide: 0.8,
 
   driftMinSpeed: 12,
-  /** A drift can be started this far before the corner begins. */
-  driftEntryMargin: 7,
-  /** A drift cannot start later than this share of the way through a corner. */
-  driftLatestStart: 0.5,
   driftDecel: 5,
   driftFloorSpeed: 24,
   driftAngle: 0.6,
 
-  /** The sweet spot starts this far through the corner (0..1)... */
+  /*
+   * Timing strips. Green lies between "from" and "to"; a yellow band and then a
+   * red band of the same width sit on each side of it.
+   */
+  /** Where to press, in metres past the corner start. */
+  pressFrom: -5,
+  pressTo: 3,
+  pressBand: 5,
+  /** Where to release: from this share of the corner... */
   sweetFrom: 0.78,
-  /** ...and ends this many metres after the corner exit. */
+  /** ...to this many metres after the corner exit. */
   sweetAfterExit: 4,
-  /** Share of the corner that must be drifted to earn a boost. */
-  minDriftShare: 0.3,
+  releaseBand: 4,
 
+  /** Both press and release in the green. */
   boostKick: 8,
-  boostSpeed: 52,
   boostTime: 1.3,
+  /** One in the green and the other in the yellow. */
+  goodKick: 4,
+  goodTime: 0.7,
+  boostSpeed: 52,
+
+  spinTime: 0.9,
+  spinPush: 9,
+  spinDecel: 14,
+  /** Share of the speed left when a slide out starts. */
+  spinSpeedKept: 0.6,
 
   offroadSpeed: 13,
   offroadDecel: 34,
