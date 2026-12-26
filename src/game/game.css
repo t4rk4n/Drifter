@@ -101,6 +101,12 @@ kbd {
   background: #ffe27d;
 }
 
+/* The selection, for playing with the keyboard. */
+.menu button:focus {
+  outline: 4px solid #2a2d34;
+  outline-offset: 2px;
+}
+
 .green {
   color: #4be37a;
 }
@@ -135,6 +141,11 @@ kbd {
 .verdict.perfect,
 .verdict.drift-perfect {
   color: #4be37a;
+}
+
+.verdict.super,
+.verdict.drift-super {
+  color: #9dffc4;
 }
 
 .verdict.good,
@@ -190,6 +201,10 @@ kbd {
 
 .stretch.green {
   background: #12d65a;
+}
+
+.stretch.dark {
+  background: #06702f;
 }
 
 .needle {
@@ -408,4 +423,52 @@ kbd {
 .menu button {
   border: 3px solid #2a2d34;
   box-shadow: 0 3px 0 #2a2d34;
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.menu button.owned .preview {
+  width: 240px;
+}
+
+.pips .unsaved {
+  color: #e8a400;
+}
+
+.menu button.dev {
+  padding: 4px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.upgrade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.upgrade div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.pips {
+  letter-spacing: 3px;
+  font-size: 20px;
+}
+
+.pips .off {
+  opacity: 0.2;
+}
+
+.menu .upgrade button {
+  width: 44px;
+  padding-inline: 0;
 }

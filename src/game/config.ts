@@ -42,6 +42,8 @@ export const TUNING = {
   goodKick: 4,
   goodTime: 0.7,
   boostSpeed: 52,
+  /** Dark green on both press and release: how long the perfect boost then lasts. */
+  superBoostTime: 1.6,
 
   spinTime: 0.9,
   spinPush: 9,
@@ -53,4 +55,19 @@ export const TUNING = {
   offroadDecel: 34,
 
   laps: 3,
+
+  /** What each upgrade point does, as a share of the stock value. */
+  upgrade: {
+    /** Engine: more top speed and acceleration... */
+    engineSpeed: 0.008,
+    /** ...but much less green, which turns mostly into yellow. */
+    engineGreen: 0.12,
+    /** How much of the green an engine takes turns red; the rest turns yellow. */
+    engineRed: 0.2,
+    /** Tires: a little more green and somewhat more yellow, both taken from the red. */
+    tiresGreen: 0.04,
+    tiresYellow: 0.06,
+    /** Turbo: this share of the green, in its middle, turns dark green per point. */
+    turboDark: 0.02,
+  },
 } as const;

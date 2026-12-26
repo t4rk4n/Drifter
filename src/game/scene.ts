@@ -65,6 +65,7 @@ function ribbon(
 }
 
 const ZONE_COLOURS: Record<Colour, THREE.Color> = {
+  dark: new THREE.Color(0x06702f),
   red: new THREE.Color(0xe8352a),
   yellow: new THREE.Color(0xffc81a),
   green: new THREE.Color(0x1fd163),
@@ -103,7 +104,8 @@ function addRoad(scene: THREE.Scene, track: Track) {
               side * half,
               side * (half + 1.6),
               // Just above the curbs, so a zone replaces them where the two meet.
-              0.1,
+              // Dark green lies on top of the green.
+              colour === 'dark' ? 0.11 : 0.1,
               painted,
               () => ZONE_COLOURS[colour],
             ),

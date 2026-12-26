@@ -1,31 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { earned } from './garage';
 import { Stars } from './Hud';
+import { useBack } from './menuKeys';
 import { clock, loadBest } from './progress';
-import { starLimits, starsFor } from './stars';
-import { buildTrack } from './track';
 import { nextTrack, type TrackEntry, TRACKS } from './tracks';
 
 const PER_PAGE = 6;
-
-/** Working out star times means simulating races, so keep the answers. */
-const limitCache = new Map<string, number[]>();
-
-function earned(track: TrackEntry, best: number | null): number {
-  if (best === null || !track.definition) return 0;
-  let limits = track.stars ?? limitCache.get(track.id);
-  if (!limits) limitCache.set(track.id, (limits = starLimits(buildTrack(track.definition))));
-  return starsFor(best, limits);
-}
-
-function useEscape(onEscape: () => void) {
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => {
-      if (event.code === 'Escape') onEscape();
-    };
-    window.addEventListener('keydown', listen);
-    return () => window.removeEventListener('keydown', listen);
-  }, [onEscape]);
-}
 
 export const defaultTrack = () => nextTrack(TRACKS, (id) => loadBest(id) !== null);
 
@@ -33,11 +13,11 @@ interface MainProps {
   selected: TrackEntry;
   onRace: () => void;
   onTracks: () => void;
-  onCar: () => void;
+  onGarage: () => void;
   onTutorial: () => void;
 }
 
-export function MainMenu({ selected, onRace, onTracks, onCar, onTutorial }: MainProps) {
+export function MainMenu({ selected, onRace, onTracks, onGarage, onTutorial }: MainProps) {
   return (
     <div className="screen">
       <div className="card menu">
@@ -51,8 +31,8 @@ export function MainMenu({ selected, onRace, onTracks, onCar, onTutorial }: Main
         <button type="button" onClick={onTracks}>
           Track
         </button>
-        <button type="button" onClick={onCar}>
-          Car
+        <button type="button" onClick={onGarage}>
+          Garage
         </button>
         <button type="button" onClick={onTutorial}>
           Tutorial
@@ -71,11 +51,14 @@ interface TracksProps {
 export function TrackSelect({ selected, onSelect, onBack }: TracksProps) {
   const [page, setPage] = useState(Math.floor((selected.number - 1) / PER_PAGE));
   const pages = Math.ceil(TRACKS.length / PER_PAGE);
-  useEscape(onBack);
+  useBack(onBack);
+  // Start on the chosen track. Only on opening, so turning pages keeps the selection.
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => card.current?.querySelector<HTMLButtonElement>('.tile.selected')?.focus(), []);
 
   return (
     <div className="screen">
-      <div className="card menu wide">
+      <div className="card menu wide" ref={card}>
         <h1>TRACKS</h1>
         <div className="grid">
           {TRACKS.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((track) => {
@@ -108,21 +91,6 @@ export function TrackSelect({ selected, onSelect, onBack }: TracksProps) {
           </button>
         </div>
         <button type="button" onClick={onBack}>
-          Back
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function CarScreen({ onBack }: { onBack: () => void }) {
-  useEscape(onBack);
-  return (
-    <div className="screen">
-      <div className="card menu">
-        <h1>CAR</h1>
-        <p>You drive the red racer. More cars are coming.</p>
-        <button type="button" autoFocus onClick={onBack}>
           Back
         </button>
       </div>

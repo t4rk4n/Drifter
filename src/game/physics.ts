@@ -3,17 +3,20 @@ import { type Corner, type Track, wrap } from './track';
 import { type Colour, colourAt, pressZone, releaseZone } from './zones';
 
 export type Verdict =
+  | 'drift-super'
   | 'drift-perfect'
   | 'drift-good'
   | 'drift-risky'
+  | 'super'
   | 'perfect'
   | 'good'
   | 'ok'
   | 'slide';
 
 /** Points for the colour hit; the press and the release are added together. */
-const POINTS: Record<Colour, number> = { green: 2, yellow: 1, red: 0 };
+const POINTS: Record<Colour, number> = { dark: 2, green: 2, yellow: 1, red: 0 };
 const PRESS_VERDICT = {
+  dark: 'drift-super',
   green: 'drift-perfect',
   yellow: 'drift-good',
   red: 'drift-risky',
@@ -85,13 +88,16 @@ function slideOut(car: CarState, dir: 1 | -1) {
   car.latched = true;
 }
 
-function boost(car: CarState, kind: 'perfect' | 'good') {
+function boost(car: CarState, track: Track, kind: 'super' | 'perfect' | 'good') {
   say(car, kind);
   car.drift = null;
-  car.boost = kind === 'perfect' ? T.boostTime : T.goodTime;
-  const kick = kind === 'perfect' ? T.boostKick : T.goodKick;
-  car.speed = Math.min(car.speed + kick, T.boostSpeed);
+  const full = kind === 'super' ? T.superBoostTime : T.boostTime;
+  car.boost = kind === 'good' ? T.goodTime : full;
+  const kick = kind === 'good' ? T.goodKick : T.boostKick;
+  car.speed = Math.min(car.speed + kick, T.boostSpeed * engineFactor(track));
 }
+
+const engineFactor = (track: Track) => 1 + T.upgrade.engineSpeed * track.upgrades.engine;
 
 /** A press on the strips before a corner starts a drift; its colour counts at the release. */
 function pressOnStrips(car: CarState, track: Track) {
@@ -118,8 +124,11 @@ function judgeDrift(car: CarState, track: Track, held: boolean) {
   // Letting go off the strips altogether always slides.
   const colour = colourAt(into, zone);
   const points = colour ? POINTS[car.drift.press] + POINTS[colour] : 0;
-  if (points === 4) boost(car, 'perfect');
-  else if (points === 3) boost(car, 'good');
+  // Dark green makes up for a yellow at the other end, and two of them are better still.
+  const darks = [car.drift.press, colour].filter((hit) => hit === 'dark').length;
+  if (colour && darks === 2) boost(car, track, 'super');
+  else if (points === 4 || (points === 3 && darks === 1)) boost(car, track, 'perfect');
+  else if (points === 3) boost(car, track, 'good');
   else if (points === 2) {
     say(car, 'ok');
     car.drift = null;
@@ -149,7 +158,8 @@ export function step(car: CarState, track: Track, held: boolean, dt: number): vo
   car.braking = button && !car.drift && !car.spin;
 
   // Speed
-  const topSpeed = car.boost > 0 ? T.boostSpeed : T.maxSpeed;
+  const engine = engineFactor(track);
+  const topSpeed = (car.boost > 0 ? T.boostSpeed : T.maxSpeed) * engine;
   if (car.offroad && car.speed > T.offroadSpeed) {
     car.speed = Math.max(T.offroadSpeed, car.speed - T.offroadDecel * dt);
   } else if (car.spin) {
@@ -164,7 +174,7 @@ export function step(car: CarState, track: Track, held: boolean, dt: number): vo
     car.speed = approach(car.speed, topSpeed, 1.5, dt);
   } else {
     const headroom = 1 - (car.speed / topSpeed) ** 3;
-    car.speed = Math.min(topSpeed, car.speed + T.accel * Math.max(headroom, 0.1) * dt);
+    car.speed = Math.min(topSpeed, car.speed + T.accel * engine * Math.max(headroom, 0.1) * dt);
   }
 
   // Sideways movement

@@ -1,13 +1,16 @@
 import { useCallback, useState } from 'react';
 import { Game } from './Game';
-import { CarScreen, defaultTrack, MainMenu, TrackSelect } from './Menus';
+import { Garage } from './GarageScreen';
+import { defaultTrack, MainMenu, TrackSelect } from './Menus';
+import { useMenuKeys } from './menuKeys';
 import { tutorialDone } from './progress';
-import type { TrackEntry } from './tracks';
+import { type TrackEntry, TRACKS } from './tracks';
 import './game.css';
 
-type Screen = 'menu' | 'tracks' | 'car' | 'race' | 'tutorial';
+type Screen = 'menu' | 'tracks' | 'garage' | 'race' | 'tutorial';
 
 export function App() {
+  useMenuKeys();
   // A first visit goes straight into the tutorial.
   const [screen, setScreen] = useState<Screen>(() => (tutorialDone() ? 'menu' : 'tutorial'));
   const [chosen, setChosen] = useState<TrackEntry | null>(null);
@@ -20,8 +23,16 @@ export function App() {
   }, []);
 
   if (screen === 'race' || screen === 'tutorial') {
+    const following = TRACKS.find((track) => track.number === selected.number + 1);
     return (
-      <Game key={screen} entry={selected} tutorial={screen === 'tutorial'} onExit={toMenu} />
+      <Game
+        // A new track starts a new race.
+        key={`${screen}-${selected.id}`}
+        entry={selected}
+        tutorial={screen === 'tutorial'}
+        onExit={toMenu}
+        onNext={following?.definition ? () => setChosen(following) : null}
+      />
     );
   }
   if (screen === 'tracks') {
@@ -36,13 +47,13 @@ export function App() {
       />
     );
   }
-  if (screen === 'car') return <CarScreen onBack={toMenu} />;
+  if (screen === 'garage') return <Garage onBack={toMenu} />;
   return (
     <MainMenu
       selected={selected}
       onRace={() => setScreen('race')}
       onTracks={() => setScreen('tracks')}
-      onCar={() => setScreen('car')}
+      onGarage={() => setScreen('garage')}
       onTutorial={() => setScreen('tutorial')}
     />
   );

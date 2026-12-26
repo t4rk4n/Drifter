@@ -1,3 +1,5 @@
+import { STOCK, type Upgrades } from './upgrades';
+
 export interface Point {
   x: number;
   y: number;
@@ -11,6 +13,8 @@ export interface TrackVertex extends Point {
 export interface TrackDefinition {
   name: string;
   halfWidth: number;
+  /** Share of the usual green strips, the rest turning yellow. 1 if left out. */
+  green?: number;
   vertices: TrackVertex[];
 }
 
@@ -24,7 +28,11 @@ const LONG_FROM = 50;
 const TIGHT_STRAIGHT = 38;
 
 export interface Corner {
+  /** The car's upgrades, which change the size of the strips. */
+  upgrades: Upgrades;
   kind: CornerKind;
+  /** See TrackDefinition. */
+  green: number;
   start: number;
   length: number;
   radius: number;
@@ -49,6 +57,8 @@ export interface Track {
   halfWidth: number;
   length: number;
   corners: Corner[];
+  /** The upgrades of the car this road is set up for. */
+  upgrades: Upgrades;
   sample(s: number): TrackSample;
 }
 
@@ -56,7 +66,13 @@ export function wrap(s: number, length: number): number {
   return ((s % length) + length) % length;
 }
 
-export function buildTrack({ name, halfWidth, vertices }: TrackDefinition): Track {
+/** The same road as driven by an upgraded car. */
+export function withUpgrades(track: Track, upgrades: Upgrades): Track {
+  const corners = track.corners.map((corner) => ({ ...corner, upgrades }));
+  return { ...track, upgrades, corners };
+}
+
+export function buildTrack({ name, halfWidth, vertices, green = 1 }: TrackDefinition): Track {
   const n = vertices.length;
 
   const fillets = vertices.map((p, i) => {
@@ -96,7 +112,7 @@ export function buildTrack({ name, halfWidth, vertices }: TrackDefinition): Trac
       y: b.start.y + Math.cos(b.inHeading) * b.radius * dir,
     };
     const kind = length >= LONG_FROM ? 'long' : straight < TIGHT_STRAIGHT ? 'tight' : 'normal';
-    corners.push({ kind, start: s, length, radius: b.radius, dir });
+    corners.push({ upgrades: STOCK, kind, green, start: s, length, radius: b.radius, dir });
     segments.push({
       start: s,
       length,
@@ -130,7 +146,7 @@ export function buildTrack({ name, halfWidth, vertices }: TrackDefinition): Trac
     };
   }
 
-  return { name, halfWidth, length: total, corners, sample };
+  return { name, halfWidth, length: total, corners, upgrades: STOCK, sample };
 }
 
 export const LEVEL_1: TrackDefinition = {

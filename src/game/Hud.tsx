@@ -5,9 +5,11 @@ import { starsFor } from './stars';
 import { GOAL, type TutorialStep } from './tutorial';
 
 const VERDICTS: Record<Verdict, string> = {
+  'drift-super': 'Dark green!',
   'drift-perfect': 'Perfect drift',
   'drift-good': 'Drift',
   'drift-risky': 'Drift: aim for green!',
+  super: 'SUPER BOOST!',
   perfect: 'PERFECT! BOOST',
   good: 'Good: small boost',
   ok: 'OK, no boost',
@@ -72,12 +74,14 @@ interface Props {
   limits: number[] | null;
   onResume: () => void;
   onRestart: () => void;
+  /** Goes on to the following track, or null after the last one. */
+  onNext: (() => void) | null;
   onContinue: () => void;
   onExit: () => void;
 }
 
 export function Hud(props: Props) {
-  const { hud, trackName, lesson, limits, onResume, onRestart, onContinue, onExit } = props;
+  const { hud, trackName, lesson, limits, onResume, onRestart, onNext, onContinue, onExit } = props;
   const tip = lesson && hud.phase === 'racing' && !hud.paused ? coaching(lesson) : null;
   const popup = !hud.paused && (lesson?.step === 'mission' || lesson?.step === 'complete');
 
@@ -141,7 +145,7 @@ export function Hud(props: Props) {
               <p>You have finished the tutorial.</p>
             </>
           )}
-          <button type="button" onClick={onContinue}>
+          <button type="button" autoFocus onClick={onContinue}>
             {lesson.step === 'mission' ? 'Go' : 'Main menu'} <kbd>Space</kbd>
           </button>
         </div>
@@ -150,7 +154,7 @@ export function Hud(props: Props) {
       {hud.paused && (
         <div className="card menu">
           <h1>PAUSED</h1>
-          <button type="button" onClick={onResume}>
+          <button type="button" autoFocus onClick={onResume}>
             Resume <kbd>Esc</kbd>
           </button>
           <button type="button" onClick={onRestart}>
@@ -163,7 +167,8 @@ export function Hud(props: Props) {
       )}
 
       {hud.phase === 'finished' && (
-        <div className="card menu">
+        // Remembers when it appeared, so a late press from driving picks nothing.
+        <div className="card menu" ref={(card) => void (card && (card.dataset.since ??= String(performance.now())))}>
           <h1>FINISH</h1>
           {limits && (
             <p className="result">
@@ -172,7 +177,12 @@ export function Hud(props: Props) {
           )}
           <p>Time {clock(hud.time)}</p>
           {hud.time === hud.best && <p className="green">New best time!</p>}
-          <button type="button" onClick={onRestart}>
+          {onNext && (
+            <button type="button" autoFocus onClick={onNext}>
+              Next track
+            </button>
+          )}
+          <button type="button" autoFocus={!onNext} onClick={onRestart}>
             Race again <kbd>R</kbd>
           </button>
           <button type="button" onClick={onExit}>

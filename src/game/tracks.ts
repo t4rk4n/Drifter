@@ -69,7 +69,9 @@ const BUILT: TrackDefinition[] = [
   // A deep bay with corners close together at the far end.
   layout('Horseshoe', [
     [0, 0, 26],
-    [220, 0, 34],
+    [80, 0, 45],
+    [140, -55, 45],
+    [230, -55, 34],
     [235, 150, 28],
     [150, 165, 24],
     [135, 75, 24],
@@ -78,15 +80,18 @@ const BUILT: TrackDefinition[] = [
     [-30, 135, 24],
   ]),
   // Sharp turns that swap direction.
-  layout('Saw Tooth', [
-    [0, 0, 30],
-    [250, 0, 28],
-    [265, 150, 22],
-    [180, 90, 28],
-    [125, 155, 24],
-    [70, 85, 30],
-    [-20, 150, 22],
-  ]),
+  {
+    ...layout('Saw Tooth', [
+      [0, 0, 30],
+      [250, 0, 28],
+      [265, 150, 22],
+      [180, 90, 28],
+      [125, 155, 24],
+      [70, 85, 30],
+      [-20, 150, 22],
+    ]),
+    green: 2 / 3,
+  },
   // Quick bends, one straight after another, on a narrow road.
   layout(
     'Snake Run',
@@ -105,18 +110,29 @@ const BUILT: TrackDefinition[] = [
   ),
 ];
 
-/** Times from play testing, in seconds, from 1 star to 5. */
-const TESTED: Record<number, number[]> = {
-  1: [38, 37.3, 37, 36.3, 36],
+/** Five-star race times from play testing, in seconds. */
+const FIVE_STARS: Record<number, number> = {
+  1: 36,
+  2: 43,
+  3: 38.5,
+  4: 59.5,
+  5: 52,
+  6: 44,
 };
+
+/** Times for 1 to 5 stars: each star fewer allows a quarter of a second more. */
+const steps = (fiveStars: number) => [4, 3, 2, 1, 0].map((missing) => fiveStars + missing * 0.25);
+
+/** Raised when a track changes shape, so its old best times are forgotten. */
+const SHAPE: Record<number, number> = { 4: 2 };
 
 /** The first ten tracks have no requirements to enter. */
 export const TRACKS: TrackEntry[] = Array.from({ length: 10 }, (_, i) => ({
-  id: `track${i + 1}`,
+  id: SHAPE[i + 1] ? `track${i + 1}-${SHAPE[i + 1]}` : `track${i + 1}`,
   number: i + 1,
   name: BUILT[i]?.name ?? 'Coming soon',
   definition: BUILT[i],
-  stars: TESTED[i + 1],
+  stars: FIVE_STARS[i + 1] === undefined ? undefined : steps(FIVE_STARS[i + 1]),
 }));
 
 /** The first built track not yet finished; once all are finished, the last one. */

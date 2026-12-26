@@ -31,11 +31,17 @@ npm run dev
 - **R** restarts.
 
 The first visit starts with a tutorial. After that the game opens on the main menu:
-**Race**, **Track**, **Car** and **Tutorial**. Tracks are listed in `tracks.ts`.
+**Race**, **Track**, **Garage** and **Tutorial**. Tracks are listed in `tracks.ts`.
+
+Menus work with the arrow keys, Enter or Space to choose, and Esc or Backspace to go back.
+
+Every star collected is an upgrade point, spent in the **Garage** on engine, tires or turbo, up
+to 5 each. Turbo adds a dark green centre to the green: dark green on both press and release
+gives a longer super boost, and dark green on one forgives yellow on the other. Saved upgrades are locked in. Star times stay the same whatever the car. Upgrade sizes are in `config.ts`.
 
 Races are rated from 1 to 5 stars by time. The limits are worked out in `stars.ts` by driving
 each track with every corner green to green, so they follow changes to the tuning. Times set
-by play testing (`TESTED` in `tracks.ts`) replace them; they do not follow tuning changes.
+by play testing (`FIVE_STARS` in `tracks.ts`) replace them; they do not follow tuning changes.
 
 ## Layout
 

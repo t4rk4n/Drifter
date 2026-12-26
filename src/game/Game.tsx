@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Hud, type TutorialView } from './Hud';
+import { loadUpgrades } from './garage';
 import { loadBest, markTutorialDone, saveBest } from './progress';
+import { isBack } from './menuKeys';
 import { createScene } from './scene';
 import { referenceDrives, starLimits } from './stars';
 import { createSession, type HudState, togglePause, toHud, updateSession } from './session';
-import { buildTrack } from './track';
+import { buildTrack, withUpgrades } from './track';
 import { type TrackEntry, TUTORIAL_TRACK } from './tracks';
+import { STOCK } from './upgrades';
 import {
   continueTutorial,
   createTutorial,
@@ -20,15 +23,21 @@ interface Props {
   entry: TrackEntry;
   tutorial: boolean;
   onExit: () => void;
+  onNext: (() => void) | null;
 }
 
-export function Game({ entry, tutorial, onExit }: Props) {
-  const track = useMemo(
+export function Game({ entry, tutorial, onExit, onNext }: Props) {
+  const road = useMemo(
     () => buildTrack(tutorial ? TUTORIAL_TRACK : entry.definition!),
     [entry, tutorial],
   );
+  // The tutorial is driven in the stock car.
+  const track = useMemo(
+    () => withUpgrades(road, tutorial ? STOCK : loadUpgrades()),
+    [road, tutorial],
+  );
   // The tutorial is not rated.
-  const limits = useMemo(() => (tutorial ? null : (entry.stars ?? starLimits(track))), [entry, track, tutorial]);
+  const limits = useMemo(() => (tutorial ? null : (entry.stars ?? starLimits(road))), [entry, road, tutorial]);
   const reference = useMemo(() => (tutorial ? [] : referenceDrives(track)), [track, tutorial]);
   const stage = useRef<HTMLDivElement>(null);
   const [hud, setHud] = useState<HudState | null>(null);
@@ -65,10 +74,16 @@ export function Game({ entry, tutorial, onExit }: Props) {
       proceed: () => guide && continueTutorial(guide, session),
     };
     const keyDown = (event: KeyboardEvent) => {
-      if (event.code === 'Escape' && !event.repeat) togglePause(session);
+      if (isBack(event)) {
+        event.preventDefault();
+        // After the finish there is nothing to pause, so back leaves the race.
+        if (session.phase === 'finished') onExit();
+        else togglePause(session);
+      }
       if (event.code === 'Space') {
         event.preventDefault();
-        held = true;
+        // A button still down from a menu does not brake.
+        if (!event.repeat) held = true;
       }
       if (event.code === 'KeyR' && !event.repeat) restart();
     };
@@ -136,6 +151,7 @@ export function Game({ entry, tutorial, onExit }: Props) {
           onResume={() => menu.current.resume()}
           onRestart={() => menu.current.restart()}
           onContinue={() => menu.current.proceed()}
+          onNext={onNext}
           onExit={onExit}
         />
       )}
