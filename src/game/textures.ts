@@ -8,41 +8,48 @@ function paint(size: number, draw: (ctx: CanvasRenderingContext2D) => void): THR
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  // Keep the pixels square and crisp to match the block style.
+  texture.magFilter = THREE.NearestFilter;
   texture.anisotropy = 8;
   return texture;
 }
 
-function speckle(ctx: CanvasRenderingContext2D, size: number, colors: string[], count: number, dot: number) {
+/** Scatters square patches, giving a flat colour a blocky grain. */
+function patches(ctx: CanvasRenderingContext2D, size: number, colors: string[], count: number, dot: number) {
   for (let i = 0; i < count; i++) {
     ctx.fillStyle = colors[i % colors.length];
-    ctx.fillRect(Math.random() * size, Math.random() * size, dot, dot);
+    ctx.fillRect(
+      Math.floor((Math.random() * size) / dot) * dot,
+      Math.floor((Math.random() * size) / dot) * dot,
+      dot,
+      dot,
+    );
   }
 }
 
 export const asphaltTexture = () =>
-  paint(256, (ctx) => {
-    ctx.fillStyle = '#4a4d55';
-    ctx.fillRect(0, 0, 256, 256);
-    speckle(ctx, 256, ['#43464e', '#53565f', '#3d4047'], 2600, 3);
-    ctx.fillStyle = '#e9e9e4';
-    ctx.fillRect(6, 0, 6, 256);
-    ctx.fillRect(244, 0, 6, 256);
-    ctx.fillStyle = '#c9c9c2';
-    ctx.fillRect(126, 0, 4, 120);
+  paint(128, (ctx) => {
+    ctx.fillStyle = '#5b5a63';
+    ctx.fillRect(0, 0, 128, 128);
+    patches(ctx, 128, ['#56555e', '#605f69'], 260, 8);
+    ctx.fillStyle = '#f3efe4';
+    ctx.fillRect(3, 0, 3, 128);
+    ctx.fillRect(122, 0, 3, 128);
+    ctx.fillRect(62, 0, 4, 56);
   });
 
-export const grassTexture = () =>
+export const groundTexture = () =>
   paint(128, (ctx) => {
-    ctx.fillStyle = '#4f9a48';
+    ctx.fillStyle = '#c3a574';
     ctx.fillRect(0, 0, 128, 128);
-    speckle(ctx, 128, ['#468c40', '#5aa852', '#438a44'], 900, 4);
+    patches(ctx, 128, ['#bd9f6e', '#c9ab7b', '#b9a267'], 90, 8);
   });
 
 export const checkerTexture = () =>
   paint(64, (ctx) => {
     for (let x = 0; x < 8; x++) {
       for (let y = 0; y < 8; y++) {
-        ctx.fillStyle = (x + y) % 2 ? '#111' : '#fff';
+        ctx.fillStyle = (x + y) % 2 ? '#1b1b1f' : '#fff';
         ctx.fillRect(x * 8, y * 8, 8, 8);
       }
     }

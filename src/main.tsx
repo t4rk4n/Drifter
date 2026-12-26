@@ -1,9 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Game } from './game/Game';
+import { App } from './game/App';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Game />
+    <App />
   </StrictMode>,
 );

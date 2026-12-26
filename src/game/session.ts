@@ -12,13 +12,16 @@ export interface Session {
   time: number;
   best: number | null;
   verdictAge: number;
+  /** Laps to the finish; Infinity never finishes. */
+  laps: number;
   paused: boolean;
   /** Seconds left before the race moves again after a pause. */
   resume: number;
 }
 
-export function createSession(best: number | null): Session {
+export function createSession(best: number | null, laps: number = TUNING.laps): Session {
   return {
+    laps,
     phase: 'ready',
     car: createCar(),
     countdown: 3,
@@ -60,7 +63,7 @@ export function updateSession(session: Session, track: Track, held: boolean, dt:
 
   if (!finished) {
     session.time += dt;
-    if (car.distance >= track.length * TUNING.laps) {
+    if (car.distance >= track.length * session.laps) {
       session.phase = 'finished';
       car.drift = null;
       session.best = Math.min(session.best ?? Infinity, session.time);
@@ -76,6 +79,7 @@ export interface HudState {
   countdown: number | null;
   kmh: number;
   lap: number;
+  laps: number;
   time: number;
   best: number | null;
   verdict: Verdict | null;
@@ -137,7 +141,8 @@ export function toHud(session: Session, track: Track): HudState {
           ? Math.ceil(session.countdown)
           : null,
     kmh: Math.round(car.speed * 3.6),
-    lap: Math.min(TUNING.laps, Math.floor(car.distance / track.length) + 1),
+    lap: Math.min(session.laps, Math.floor(car.distance / track.length) + 1),
+    laps: session.laps,
     time: session.time,
     best: session.best,
     verdict: session.verdictAge < 1.2 ? (car.verdict?.kind ?? null) : null,

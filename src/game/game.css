@@ -202,10 +202,154 @@ kbd {
   border-radius: 3px;
 }
 
+.screen {
+  position: absolute;
+  inset: 0;
+  background: #c3a574;
+}
+
+.screen .card {
+  pointer-events: auto;
+}
+
+.menu h1,
+.menu p {
+  margin-top: 0;
+  text-align: center;
+}
+
+.menu button small {
+  display: block;
+  font-weight: 500;
+}
+
+.menu button:disabled {
+  background: #d9d4c7;
+  box-shadow: none;
+  cursor: default;
+  opacity: 0.6;
+}
+
+.card.wide {
+  width: min(640px, 92vw);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  /* Two rows stay reserved, so a half-empty page does not jump. */
+  grid-template-rows: repeat(2, 1fr);
+  gap: 12px;
+  min-height: 230px;
+}
+
+.menu button.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.menu button.tile.selected {
+  background: #4be37a;
+}
+
+.stars {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.coach,
+.pointer {
+  position: absolute;
+  z-index: 1;
+  text-align: center;
+}
+
+.coach {
+  bottom: 100px;
+  left: 50%;
+  width: max-content;
+  max-width: 80vw;
+  padding: 12px 22px;
+  transform: translateX(-50%);
+  background: #ffd23f;
+  border: 3px solid #2a2d34;
+  border-radius: 12px;
+  color: #2a2d34;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.pointer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 44px;
+  line-height: 1;
+  transform: translate(-50%, -100%);
+  text-shadow:
+    0 0 4px #000,
+    0 0 4px #000;
+  animation: bounce 0.6s ease-in-out infinite alternate;
+}
+
+.pointer span {
+  font-size: 16px;
+  font-weight: 900;
+}
+
+@keyframes bounce {
+  to {
+    margin-top: -14px;
+  }
+}
+
+.counter {
+  font-size: 34px;
+}
+
 .debug {
   padding: 4px 12px;
   background: rgb(15 20 30 / 72%);
   border-radius: 12px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+
+/* Chunky "toy box" panels to match the block world. */
+.panel,
+.card {
+  background: #fbf6ea;
+  border: 3px solid #2a2d34;
+  box-shadow: 0 5px 0 #2a2d34;
+  color: #2a2d34;
+}
+
+.card .green {
+  color: #0f9d47;
+}
+
+.card .start {
+  color: #e63329;
+}
+
+.big,
+.verdict {
+  text-shadow:
+    0 4px 0 #2a2d34,
+    2px 0 0 #2a2d34,
+    -2px 0 0 #2a2d34,
+    0 -2px 0 #2a2d34;
+}
+
+.menu button {
+  border: 3px solid #2a2d34;
+  box-shadow: 0 3px 0 #2a2d34;
 }

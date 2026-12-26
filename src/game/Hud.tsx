@@ -1,46 +1,109 @@
-import { TUNING } from './config';
 import type { Verdict } from './physics';
+import { clock } from './progress';
 import type { HudState } from './session';
+import { GOAL, type TutorialStep } from './tutorial';
 
 const VERDICTS: Record<Verdict, string> = {
   'drift-perfect': 'Perfect drift',
   'drift-good': 'Drift',
-  perfect: 'PERFECT! BOOST',
   'drift-risky': 'Drift: aim for green!',
+  perfect: 'PERFECT! BOOST',
   good: 'Good: small boost',
   ok: 'OK, no boost',
   slide: 'SLIDE OUT!',
 };
 
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, '0')}`;
+export interface TutorialView {
+  step: TutorialStep;
+  count: number;
+  armed: boolean;
+  /** Where on screen to point, as shares of its size. */
+  pointer: { x: number; y: number } | null;
+}
+
+function coaching({ step, armed }: TutorialView): string | null {
+  if (step === 'approach') return 'Your car steers and accelerates by itself. A turn is coming…';
+  if (step === 'press') return 'Now! Press and HOLD Space on the green strip';
+  if (step === 'drift') return 'Drifting! Keep holding…';
+  if (step === 'release') return armed ? 'Now! Let GO of Space on the green' : 'Hold Space again';
+  if (step === 'boost') return 'Green to green: the biggest boost!';
+  return null;
+}
 
 const percent = (share: number) => `${share * 100}%`;
 
 interface Props {
   hud: HudState;
   trackName: string;
+  lesson: TutorialView | null;
   onResume: () => void;
   onRestart: () => void;
+  onContinue: () => void;
+  onExit: () => void;
 }
 
-export function Hud({ hud, trackName, onResume, onRestart }: Props) {
+export function Hud({ hud, trackName, lesson, onResume, onRestart, onContinue, onExit }: Props) {
+  const tip = lesson && hud.phase === 'racing' && !hud.paused ? coaching(lesson) : null;
+  const popup = !hud.paused && (lesson?.step === 'mission' || lesson?.step === 'complete');
+
   return (
     <div className="hud">
       <div className="panel top-left">
         <strong>{trackName}</strong>
-        <span>
-          Lap {hud.lap}/{TUNING.laps}
-        </span>
+        {!lesson && (
+          <span>
+            Lap {hud.lap}/{hud.laps}
+          </span>
+        )}
+        <span>Esc: menu</span>
       </div>
-      <div className="panel top-right">
-        <strong>{clock(hud.time)}</strong>
-        <span>Best {hud.best === null ? '–' : clock(hud.best)}</span>
-      </div>
+      {lesson ? (
+        (lesson.step === 'practice' || lesson.step === 'complete') && (
+          <div className="panel top-right">
+            <span>Perfect drifts</span>
+            <strong className="counter">
+              {lesson.count}/{GOAL}
+            </strong>
+          </div>
+        )
+      ) : (
+        <div className="panel top-right">
+          <strong>{clock(hud.time)}</strong>
+          <span>Best {hud.best === null ? '–' : clock(hud.best)}</span>
+        </div>
+      )}
 
       {hud.verdict && <div className={`verdict ${hud.verdict}`}>{VERDICTS[hud.verdict]}</div>}
-
       {hud.countdown !== null && <div className="big">{hud.countdown}</div>}
+
+      {tip && <div className="coach">{tip}</div>}
+      {lesson?.pointer && !hud.paused && (
+        <div
+          className="pointer"
+          style={{ left: percent(lesson.pointer.x), top: percent(lesson.pointer.y) }}
+        >
+          <span>GREEN</span>▼
+        </div>
+      )}
+
+      {popup && (
+        <div className="card menu">
+          {lesson.step === 'mission' ? (
+            <>
+              <h1>NEW MISSION</h1>
+              <p>Do {GOAL} perfect drifts: press on green and let go on green.</p>
+            </>
+          ) : (
+            <>
+              <h1>WELL DONE!</h1>
+              <p>You have finished the tutorial.</p>
+            </>
+          )}
+          <button type="button" onClick={onContinue}>
+            {lesson.step === 'mission' ? 'Go' : 'Main menu'} <kbd>Space</kbd>
+          </button>
+        </div>
+      )}
 
       {hud.paused && (
         <div className="card menu">
@@ -51,31 +114,23 @@ export function Hud({ hud, trackName, onResume, onRestart }: Props) {
           <button type="button" onClick={onRestart}>
             Restart <kbd>R</kbd>
           </button>
-        </div>
-      )}
-
-      {hud.phase === 'ready' && (
-        <div className="card">
-          <h1>DRIFTER</h1>
-          <p>The car steers itself and the gas is always on.</p>
-          <p>
-            Hold <kbd>Space</kbd> on the <b className="green">green strip</b> before a turn to drift.
-          </p>
-          <p>
-            Let go on the next <b className="green">green strip</b> for the biggest boost.
-          </p>
-          <p>Yellow and red count for less; too much of them and you slide out.</p>
-          <p>Away from the strips, Space brakes.</p>
-          <p className="start">Press Space to start</p>
+          <button type="button" onClick={onExit}>
+            Main menu
+          </button>
         </div>
       )}
 
       {hud.phase === 'finished' && (
-        <div className="card">
+        <div className="card menu">
           <h1>FINISH</h1>
           <p>Time {clock(hud.time)}</p>
           {hud.time === hud.best && <p className="green">New best time!</p>}
-          <p className="start">Press R to race again</p>
+          <button type="button" onClick={onRestart}>
+            Race again <kbd>R</kbd>
+          </button>
+          <button type="button" onClick={onExit}>
+            Main menu
+          </button>
         </div>
       )}
 

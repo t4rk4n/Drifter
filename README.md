@@ -28,6 +28,9 @@ npm run dev
 - **Esc** pauses and opens a menu to resume or restart. Resuming counts down from 3.
 - **R** restarts.
 
+The first visit starts with a tutorial. After that the game opens on the main menu:
+**Race**, **Track**, **Car** and **Tutorial**. Tracks are listed in `tracks.ts`.
+
 ## Layout
 
 All game files are in `src/game/`. To change how the car feels, edit `config.ts`.

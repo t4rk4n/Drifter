@@ -1,27 +1,47 @@
-import { useEffect, useRef, useState } from 'react';
-import { Hud } from './Hud';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Hud, type TutorialView } from './Hud';
+import { loadBest, markTutorialDone, saveBest } from './progress';
 import { createScene } from './scene';
 import { createSession, type HudState, togglePause, toHud, updateSession } from './session';
-import { buildTrack, LEVEL_1 } from './track';
-import './game.css';
+import { buildTrack } from './track';
+import { type TrackEntry, TUTORIAL_TRACK } from './tracks';
+import {
+  continueTutorial,
+  createTutorial,
+  pointerAt,
+  timeScale,
+  updateTutorial,
+} from './tutorial';
 
-const BEST_KEY = 'drifter.best.level1';
 const STEP = 1 / 120;
-const track = buildTrack(LEVEL_1);
 
-function loadBest(): number | null {
-  const value = Number(localStorage.getItem(BEST_KEY));
-  return value > 0 ? value : null;
+interface Props {
+  entry: TrackEntry;
+  tutorial: boolean;
+  onExit: () => void;
 }
 
-export function Game() {
+export function Game({ entry, tutorial, onExit }: Props) {
+  const track = useMemo(
+    () => buildTrack(tutorial ? TUTORIAL_TRACK : entry.definition!),
+    [entry, tutorial],
+  );
   const stage = useRef<HTMLDivElement>(null);
-  const [hud, setHud] = useState<HudState>(() => toHud(createSession(loadBest()), track));
-  const menu = useRef({ resume: () => {}, restart: () => {} });
+  const [hud, setHud] = useState<HudState | null>(null);
+  const [lesson, setLesson] = useState<TutorialView | null>(null);
+  const menu = useRef({ resume: () => {}, restart: () => {}, proceed: () => {} });
 
   useEffect(() => {
     const scene = createScene(stage.current!, track);
-    let session = createSession(loadBest());
+    const newSession = () => {
+      const session = tutorial
+        ? createSession(null, Infinity)
+        : createSession(loadBest(entry.id));
+      session.phase = 'countdown';
+      return session;
+    };
+    let session = newSession();
+    let guide = tutorial ? createTutorial() : null;
     let held = false;
     let frame = 0;
     let last = performance.now();
@@ -31,17 +51,20 @@ export function Game() {
       held = false;
     };
     const restart = () => {
-      session = createSession(loadBest());
-      session.phase = 'countdown';
+      session = newSession();
+      guide = tutorial ? createTutorial() : null;
       scene.reset();
     };
-    menu.current = { resume: () => togglePause(session), restart };
+    menu.current = {
+      resume: () => togglePause(session),
+      restart,
+      proceed: () => guide && continueTutorial(guide, session),
+    };
     const keyDown = (event: KeyboardEvent) => {
       if (event.code === 'Escape' && !event.repeat) togglePause(session);
       if (event.code === 'Space') {
         event.preventDefault();
         held = true;
-        if (session.phase === 'ready') session.phase = 'countdown';
       }
       if (event.code === 'KeyR' && !event.repeat) restart();
     };
@@ -56,15 +79,31 @@ export function Game() {
       pending += elapsed;
       while (pending >= STEP) {
         const before = session.phase;
-        updateSession(session, track, held, STEP);
-        if (before === 'racing' && session.phase === 'finished') {
-          localStorage.setItem(BEST_KEY, String(session.best));
-        }
+        if (guide) updateTutorial(guide, session, track, held, STEP);
+        else updateSession(session, track, held, STEP);
+        if (before === 'racing' && session.phase === 'finished') saveBest(entry.id, session.best!);
         pending -= STEP;
       }
-      // No time passes on screen while the race is held.
-      scene.render(session.car, session.paused || session.resume > 0 ? 0 : elapsed);
+      if (guide?.finished) {
+        markTutorialDone();
+        onExit();
+        return;
+      }
+      const frozen = session.paused || session.resume > 0;
+      const speed = guide ? timeScale(guide, session, track) : 1;
+      scene.render(session.car, frozen ? 0 : elapsed * speed);
       setHud(toHud(session, track));
+      if (guide) {
+        const at = pointerAt(guide, session, track);
+        // The outer edge of the first corner, where the strip is easiest to see.
+        const side = -track.corners[0].dir * (track.halfWidth + 0.8);
+        setLesson({
+          step: guide.step,
+          count: guide.count,
+          armed: guide.armed,
+          pointer: at === null ? null : scene.project(at, side),
+        });
+      }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -79,17 +118,22 @@ export function Game() {
       window.removeEventListener('blur', release);
       scene.dispose();
     };
-  }, []);
+  }, [entry, tutorial, track, onExit]);
 
   return (
     <div className="game">
       <div className="stage" ref={stage} />
-      <Hud
-        hud={hud}
-        trackName={track.name}
-        onResume={() => menu.current.resume()}
-        onRestart={() => menu.current.restart()}
-      />
+      {hud && (
+        <Hud
+          hud={hud}
+          trackName={tutorial ? track.name : `Track ${entry.number} · ${entry.name}`}
+          lesson={lesson}
+          onResume={() => menu.current.resume()}
+          onRestart={() => menu.current.restart()}
+          onContinue={() => menu.current.proceed()}
+          onExit={onExit}
+        />
+      )}
     </div>
   );
 }
