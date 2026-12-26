@@ -315,6 +315,62 @@ kbd {
   font-size: 34px;
 }
 
+.star-times {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.star-times .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.star-times .row.current {
+  background: #ffd23f;
+}
+
+.star-times .stars,
+.pace .stars {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.stars .off {
+  opacity: 0.2;
+}
+
+.pace {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+.result .stars {
+  font-size: 34px;
+  color: #e8a400;
+}
+
+/* The race clock and star times, read at a glance while driving. */
+.top-right {
+  min-width: 190px;
+  font-size: 18px;
+}
+
+.top-right strong {
+  font-size: 30px;
+}
+
+.top-right .star-times,
+.top-right .star-times .stars,
+.top-right .pace .stars {
+  font-size: 18px;
+}
+
 .debug {
   padding: 4px 12px;
   background: rgb(15 20 30 / 72%);

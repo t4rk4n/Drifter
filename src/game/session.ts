@@ -14,14 +14,24 @@ export interface Session {
   verdictAge: number;
   /** Laps to the finish; Infinity never finishes. */
   laps: number;
+  /** Duration of each completed lap. */
+  lapTimes: number[];
+  /** Lap times of drives to judge the pace against; see referenceDrives. */
+  reference: number[][];
   paused: boolean;
   /** Seconds left before the race moves again after a pause. */
   resume: number;
 }
 
-export function createSession(best: number | null, laps: number = TUNING.laps): Session {
+export function createSession(
+  best: number | null,
+  laps: number = TUNING.laps,
+  reference: number[][] = [],
+): Session {
   return {
     laps,
+    reference,
+    lapTimes: [],
     phase: 'ready',
     car: createCar(),
     countdown: 3,
@@ -63,6 +73,10 @@ export function updateSession(session: Session, track: Track, held: boolean, dt:
 
   if (!finished) {
     session.time += dt;
+    if (car.distance >= track.length * (session.lapTimes.length + 1)) {
+      const earlier = session.lapTimes.reduce((sum, lap) => sum + lap, 0);
+      session.lapTimes.push(session.time - earlier);
+    }
     if (car.distance >= track.length * session.laps) {
       session.phase = 'finished';
       car.drift = null;
@@ -82,6 +96,8 @@ export interface HudState {
   laps: number;
   time: number;
   best: number | null;
+  /** Race time if the laps so far are kept up, or null during the first lap. */
+  pace: number | null;
   verdict: Verdict | null;
   /** Timing bar for development builds, or null away from the strips. */
   meter: Meter | null;
@@ -122,10 +138,33 @@ function currentMeter(car: CarState, track: Track): Meter | null {
     return meterFor('release', releaseZone(corner), metresInto(track, corner, car.distance));
   }
   for (const corner of track.corners) {
-    const meter = meterFor('press', pressZone(), metresInto(track, corner, car.distance));
+    const meter = meterFor('press', pressZone(corner), metresInto(track, corner, car.distance));
     if (meter) return meter;
   }
   return null;
+}
+
+/**
+ * The time driven so far, plus what the laps left took in reference drives that stood at
+ * the same time here, interpolated between the two nearest. Beyond the slowest or fastest
+ * of them the rest is taken from that one, so a single mistake is counted only once.
+ */
+function paceOf({ lapTimes, laps, reference }: Session): number | null {
+  const done = lapTimes.length;
+  if (done === 0 || !Number.isFinite(laps)) return null;
+  const sum = (times: number[]) => times.reduce((total, lap) => total + lap, 0);
+  const driven = sum(lapTimes);
+  const points = reference
+    .map((times) => ({ at: sum(times.slice(0, done)), rest: sum(times.slice(done, laps)) }))
+    .sort((a, b) => a.at - b.at);
+  if (points.length === 0) return (driven / done) * laps;
+
+  const next = points.findIndex((point) => point.at >= driven);
+  if (next === 0) return driven + points[0].rest;
+  if (next < 0) return driven + points[points.length - 1].rest;
+  const a = points[next - 1];
+  const b = points[next];
+  return driven + a.rest + ((b.rest - a.rest) * (driven - a.at)) / (b.at - a.at);
 }
 
 export function toHud(session: Session, track: Track): HudState {
@@ -145,6 +184,7 @@ export function toHud(session: Session, track: Track): HudState {
     laps: session.laps,
     time: session.time,
     best: session.best,
+    pace: paceOf(session),
     verdict: session.verdictAge < 1.2 ? (car.verdict?.kind ?? null) : null,
     meter: currentMeter(car, track),
   };

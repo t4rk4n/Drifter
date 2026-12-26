@@ -15,18 +15,25 @@ export const TUNING = {
   driftAngle: 0.6,
 
   /*
-   * Timing strips. Green lies between "from" and "to"; a yellow band and then a
-   * red band of the same width sit on each side of it.
+   * Timing strips for each kind of corner. Green lies between "from" and "to",
+   * with a yellow band and then a red band on each side of it.
    */
-  /** Where to press, in metres past the corner start. */
-  pressFrom: -5,
-  pressTo: 3,
-  pressBand: 5,
-  /** Where to release: from this share of the corner... */
-  sweetFrom: 0.78,
-  /** ...to this many metres after the corner exit. */
-  sweetAfterExit: 4,
-  releaseBand: 4,
+  strips: {
+    long: {
+      // Press positions are metres past the corner start.
+      press: { from: -7, to: 5, yellow: 7, red: 2 },
+      // The release green starts this share through the corner and ends after the exit.
+      release: { sweetFrom: 0.7, afterExit: 5, yellow: 6, red: 2 },
+    },
+    normal: {
+      press: { from: -5, to: 3, yellow: 5, red: 5 },
+      release: { sweetFrom: 0.78, afterExit: 4, yellow: 4, red: 4 },
+    },
+    tight: {
+      press: { from: -4, to: 2, yellow: 5, red: 7 },
+      release: { sweetFrom: 0.82, afterExit: 3, yellow: 4, red: 6 },
+    },
+  },
 
   /** Both press and release in the green. */
   boostKick: 8,

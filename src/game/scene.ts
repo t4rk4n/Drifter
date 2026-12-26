@@ -92,7 +92,7 @@ function addRoad(scene: THREE.Scene, track: Track) {
       );
     }
     // Strips mark where to press before the corner, and where to let go.
-    for (const zone of [pressZone(), releaseZone(corner)]) {
+    for (const zone of [pressZone(corner), releaseZone(corner)]) {
       for (const { from, to, colour } of stretches(zone)) {
         for (const side of [-1, 1]) {
           scene.add(

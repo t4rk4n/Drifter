@@ -1,6 +1,7 @@
 import type { Verdict } from './physics';
 import { clock } from './progress';
 import type { HudState } from './session';
+import { starsFor } from './stars';
 import { GOAL, type TutorialStep } from './tutorial';
 
 const VERDICTS: Record<Verdict, string> = {
@@ -30,19 +31,53 @@ function coaching({ step, armed }: TutorialView): string | null {
   return null;
 }
 
+export function Stars({ count }: { count: number }) {
+  return (
+    <span className="stars" aria-label={`${count} of 5 stars`}>
+      {'★'.repeat(count)}
+      <span className="off">{'★'.repeat(5 - count)}</span>
+    </span>
+  );
+}
+
+/** Every star time, with the row you are on course for marked. */
+function StarTimes(props: { limits: number[]; pace: number | null; label: string }) {
+  const { limits, pace, label } = props;
+  const onCourse = starsFor(pace, limits);
+  return (
+    <div className="star-times">
+      {[5, 4, 3, 2, 1].map((count) => (
+        <div key={count} className={count === onCourse ? 'row current' : 'row'}>
+          <Stars count={count} />
+          <span>{clock(limits[count - 1])}</span>
+        </div>
+      ))}
+      {pace !== null && (
+        <div className="pace">
+          {label} {clock(pace)}
+          <Stars count={onCourse} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 const percent = (share: number) => `${share * 100}%`;
 
 interface Props {
   hud: HudState;
   trackName: string;
   lesson: TutorialView | null;
+  /** Times for 1 to 5 stars, or null where there are none. */
+  limits: number[] | null;
   onResume: () => void;
   onRestart: () => void;
   onContinue: () => void;
   onExit: () => void;
 }
 
-export function Hud({ hud, trackName, lesson, onResume, onRestart, onContinue, onExit }: Props) {
+export function Hud(props: Props) {
+  const { hud, trackName, lesson, limits, onResume, onRestart, onContinue, onExit } = props;
   const tip = lesson && hud.phase === 'racing' && !hud.paused ? coaching(lesson) : null;
   const popup = !hud.paused && (lesson?.step === 'mission' || lesson?.step === 'complete');
 
@@ -70,6 +105,13 @@ export function Hud({ hud, trackName, lesson, onResume, onRestart, onContinue, o
         <div className="panel top-right">
           <strong>{clock(hud.time)}</strong>
           <span>Best {hud.best === null ? '–' : clock(hud.best)}</span>
+          {limits && (
+            <StarTimes
+              limits={limits}
+              pace={hud.phase === 'finished' ? hud.time : hud.pace}
+              label={hud.phase === 'finished' ? 'Your time' : 'On pace for'}
+            />
+          )}
         </div>
       )}
 
@@ -123,6 +165,11 @@ export function Hud({ hud, trackName, lesson, onResume, onRestart, onContinue, o
       {hud.phase === 'finished' && (
         <div className="card menu">
           <h1>FINISH</h1>
+          {limits && (
+            <p className="result">
+              <Stars count={starsFor(hud.time, limits)} />
+            </p>
+          )}
           <p>Time {clock(hud.time)}</p>
           {hud.time === hud.best && <p className="green">New best time!</p>}
           <button type="button" onClick={onRestart}>

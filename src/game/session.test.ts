@@ -11,6 +11,30 @@ function racing() {
   return session;
 }
 
+describe('pace', () => {
+  it('adds what the laps left took in reference drives at the same stage', () => {
+    const reference = [
+      [14, 12, 12],
+      [16, 13, 13],
+    ];
+    const session = createSession(null, 3, reference);
+    session.lapTimes = [15];
+    expect(toHud(session, track).pace).toBe(40);
+    // A bad mistake is added once, not to every lap.
+    session.lapTimes = [20];
+    expect(toHud(session, track).pace).toBe(46);
+  });
+
+  it('is the average completed lap times the number of laps', () => {
+    const session = racing();
+    expect(toHud(session, track).pace).toBeNull();
+    session.lapTimes = [12];
+    expect(toHud(session, track).pace).toBe(36);
+    session.lapTimes = [12, 10];
+    expect(toHud(session, track).pace).toBe(33);
+  });
+});
+
 describe('pause', () => {
   it('freezes the car and the clock', () => {
     const session = racing();

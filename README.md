@@ -22,7 +22,9 @@ npm run dev
   | **Yellow**      | Small boost   | No boost      | Slide out |
   | **Red**         | No boost      | Slide out     | Slide out |
 
-- Letting go before the exit strip, or holding past it, slides out.
+- Letting go before the exit strip, or holding into the last red of it, slides out.
+- Long corners have wide green strips and little red. Corners that follow closely on
+  another have a short green and a long red. Sizes are in `config.ts`.
 - **Space** away from the strips brakes.
 - In development mode, a timing bar is shown to help with tuning.
 - **Esc** pauses and opens a menu to resume or restart. Resuming counts down from 3.
@@ -30,6 +32,10 @@ npm run dev
 
 The first visit starts with a tutorial. After that the game opens on the main menu:
 **Race**, **Track**, **Car** and **Tutorial**. Tracks are listed in `tracks.ts`.
+
+Races are rated from 1 to 5 stars by time. The limits are worked out in `stars.ts` by driving
+each track with every corner green to green, so they follow changes to the tuning. Times set
+by play testing (`TESTED` in `tracks.ts`) replace them; they do not follow tuning changes.
 
 ## Layout
 

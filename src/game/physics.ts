@@ -96,7 +96,7 @@ function boost(car: CarState, kind: 'perfect' | 'good') {
 /** A press on the strips before a corner starts a drift; its colour counts at the release. */
 function pressOnStrips(car: CarState, track: Track) {
   for (let index = 0; index < track.corners.length; index++) {
-    const colour = colourAt(metresInto(track, track.corners[index], car.distance), pressZone());
+    const colour = colourAt(metresInto(track, track.corners[index], car.distance), pressZone(track.corners[index]));
     if (!colour) continue;
     car.drift = { corner: index, press: colour };
     say(car, PRESS_VERDICT[colour]);
@@ -111,7 +111,8 @@ function judgeDrift(car: CarState, track: Track, held: boolean) {
   const into = metresIntoDrift(track, car);
 
   if (held) {
-    if (into > zone.to + zone.band) slideOut(car, corner.dir);
+    // Holding on into the red, past the last yellow, slides.
+    if (into > zone.to + zone.yellow) slideOut(car, corner.dir);
     return;
   }
   // Letting go off the strips altogether always slides.

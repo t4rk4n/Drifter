@@ -14,7 +14,17 @@ export interface TrackDefinition {
   vertices: TrackVertex[];
 }
 
+/**
+ * How forgiving a corner is. A 'long' one has wide green strips; a 'tight' one
+ * follows hard on the corner before and has a short green and a long red.
+ */
+export type CornerKind = 'long' | 'normal' | 'tight';
+
+const LONG_FROM = 50;
+const TIGHT_STRAIGHT = 38;
+
 export interface Corner {
+  kind: CornerKind;
   start: number;
   length: number;
   radius: number;
@@ -85,7 +95,8 @@ export function buildTrack({ name, halfWidth, vertices }: TrackDefinition): Trac
       x: b.start.x - Math.sin(b.inHeading) * b.radius * dir,
       y: b.start.y + Math.cos(b.inHeading) * b.radius * dir,
     };
-    corners.push({ start: s, length, radius: b.radius, dir });
+    const kind = length >= LONG_FROM ? 'long' : straight < TIGHT_STRAIGHT ? 'tight' : 'normal';
+    corners.push({ kind, start: s, length, radius: b.radius, dir });
     segments.push({
       start: s,
       length,

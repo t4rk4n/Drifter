@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Hud, type TutorialView } from './Hud';
 import { loadBest, markTutorialDone, saveBest } from './progress';
 import { createScene } from './scene';
+import { referenceDrives, starLimits } from './stars';
 import { createSession, type HudState, togglePause, toHud, updateSession } from './session';
 import { buildTrack } from './track';
 import { type TrackEntry, TUTORIAL_TRACK } from './tracks';
@@ -26,6 +27,9 @@ export function Game({ entry, tutorial, onExit }: Props) {
     () => buildTrack(tutorial ? TUTORIAL_TRACK : entry.definition!),
     [entry, tutorial],
   );
+  // The tutorial is not rated.
+  const limits = useMemo(() => (tutorial ? null : (entry.stars ?? starLimits(track))), [entry, track, tutorial]);
+  const reference = useMemo(() => (tutorial ? [] : referenceDrives(track)), [track, tutorial]);
   const stage = useRef<HTMLDivElement>(null);
   const [hud, setHud] = useState<HudState | null>(null);
   const [lesson, setLesson] = useState<TutorialView | null>(null);
@@ -36,7 +40,7 @@ export function Game({ entry, tutorial, onExit }: Props) {
     const newSession = () => {
       const session = tutorial
         ? createSession(null, Infinity)
-        : createSession(loadBest(entry.id));
+        : createSession(loadBest(entry.id), undefined, reference);
       session.phase = 'countdown';
       return session;
     };
@@ -128,6 +132,7 @@ export function Game({ entry, tutorial, onExit }: Props) {
           hud={hud}
           trackName={tutorial ? track.name : `Track ${entry.number} · ${entry.name}`}
           lesson={lesson}
+          limits={limits}
           onResume={() => menu.current.resume()}
           onRestart={() => menu.current.restart()}
           onContinue={() => menu.current.proceed()}

@@ -1,6 +1,7 @@
 /** What the game remembers between visits. */
 const TUTORIAL_KEY = 'drifter.tutorialDone';
-const bestKey = (id: string) => `drifter.best.${id}`;
+// Raise the number when tracks change shape, so old times are not compared with new limits.
+const bestKey = (id: string) => `drifter.best.v2.${id}`;
 
 export function loadBest(id: string): number | null {
   const value = Number(localStorage.getItem(bestKey(id)));

@@ -57,7 +57,7 @@ describe('tutorial', () => {
 describe('next track', () => {
   it('is the first built one that has not been finished', () => {
     const list = TRACKS.map((t, i) => (i < 3 ? { ...t, definition: TUTORIAL_TRACK } : t));
-    expect(nextTrack(list, (id) => id === 'level1').id).toBe('level2');
-    expect(nextTrack(list, () => true).id).toBe('level3');
+    expect(nextTrack(list, (id) => id === 'track1').id).toBe('track2');
+    expect(nextTrack(list.slice(0, 3), () => true).id).toBe('track3');
   });
 });

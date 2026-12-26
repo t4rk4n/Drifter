@@ -62,11 +62,19 @@ export function buildScenery(track: Track) {
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+  // Scatter over the whole track and a generous border around it.
+  const xs = centre.map((p) => p.x);
+  const zs = centre.map((p) => p.y);
+  const left = Math.min(...xs) - 70;
+  const top = Math.min(...zs) - 70;
+  const width = Math.max(...xs) + 70 - left;
+  const depth = Math.max(...zs) + 70 - top;
+
   const blocks = tyreStacks(track);
   const scatter = (prop: Prop, count: number, clearance: number) => {
     for (let placed = 0, tries = 0; placed < count && tries < count * 30; tries++) {
-      const x = -70 + random() * 300;
-      const z = -70 + random() * 280;
+      const x = left + random() * width;
+      const z = top + random() * depth;
       const margin = track.halfWidth + clearance;
       if (centre.some((p) => Math.hypot(p.x - x, p.y - z) < margin)) continue;
       blocks.push(...prop(x, z, random));

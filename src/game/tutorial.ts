@@ -141,7 +141,7 @@ export function pointerAt(tutorial: Tutorial, session: Session, track: Track): n
   const { step } = tutorial;
   const slow = timeScale(tutorial, session, track) <= SLOW;
   const middle = ({ from, to }: { from: number; to: number }) => corner.start + (from + to) / 2;
-  if (step === 'press' || (step === 'approach' && slow)) return middle(pressZone());
+  if (step === 'press' || (step === 'approach' && slow)) return middle(pressZone(corner));
   if (step === 'release' || (step === 'drift' && slow)) return middle(releaseZone(corner));
   return null;
 }

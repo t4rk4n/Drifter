@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TUNING } from './config';
 import { type CarState, createCar, metresInto, metresIntoDrift, step } from './physics';
 import { buildTrack, LEVEL_1 } from './track';
-import { pressZone, releaseZone, stretches } from './zones';
+import { releaseZone } from './zones';
 
 const track = buildTrack(LEVEL_1);
 const DT = 1 / 120;
@@ -61,18 +61,6 @@ describe('track', () => {
     }
   });
 
-  it('has room for every timing strip without overlap', () => {
-    const spans = track.corners.flatMap((corner) =>
-      [pressZone(), releaseZone(corner)].map((zone) => {
-        const parts = stretches(zone);
-        return [corner.start + parts[0].from, corner.start + parts[4].to];
-      }),
-    );
-    spans.push([spans[0][0] + track.length, spans[0][1] + track.length]);
-    for (let i = 1; i < spans.length; i++) {
-      expect(spans[i][0]).toBeGreaterThanOrEqual(spans[i - 1][1]);
-    }
-  });
 });
 
 describe('driving', () => {

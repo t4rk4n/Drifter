@@ -1,8 +1,21 @@
 import { useEffect, useState } from 'react';
+import { Stars } from './Hud';
 import { clock, loadBest } from './progress';
+import { starLimits, starsFor } from './stars';
+import { buildTrack } from './track';
 import { nextTrack, type TrackEntry, TRACKS } from './tracks';
 
 const PER_PAGE = 6;
+
+/** Working out star times means simulating races, so keep the answers. */
+const limitCache = new Map<string, number[]>();
+
+function earned(track: TrackEntry, best: number | null): number {
+  if (best === null || !track.definition) return 0;
+  let limits = track.stars ?? limitCache.get(track.id);
+  if (!limits) limitCache.set(track.id, (limits = starLimits(buildTrack(track.definition))));
+  return starsFor(best, limits);
+}
 
 function useEscape(onEscape: () => void) {
   useEffect(() => {
@@ -77,10 +90,7 @@ export function TrackSelect({ selected, onSelect, onBack }: TracksProps) {
               >
                 <strong>Track {track.number}</strong>
                 <span>{track.name}</span>
-                {/* Stars are filled in once tracks have time limits. */}
-                <span className="stars" aria-label="0 of 5 stars">
-                  ☆☆☆☆☆
-                </span>
+                <Stars count={earned(track, best)} />
                 <small>{best === null ? 'Not finished' : `Best ${clock(best)}`}</small>
               </button>
             );
