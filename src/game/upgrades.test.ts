@@ -108,7 +108,8 @@ describe('turbo', () => {
     ['dark', 'yellow', 'perfect', 1.3],
     ['yellow', 'dark', 'perfect', 1.3],
     ['green', 'green', 'perfect', 1.3],
-    ['green', 'yellow', 'good', 0.7],
+    ['green', 'yellow', 'good', 1],
+    ['yellow', 'yellow', 'ok', 0.7],
   ] as const)('after a %s press and a %s release gives: %s', (press, release, kind, lasts) => {
     const driven = createCar();
     driven.distance = corner.start + spot[release];

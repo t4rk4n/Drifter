@@ -12,7 +12,8 @@ const VERDICTS: Record<Verdict, string> = {
   super: 'SUPER BOOST!',
   perfect: 'PERFECT! BOOST',
   good: 'Good: small boost',
-  ok: 'OK, no boost',
+  ok: 'OK boost',
+  'no-boost': 'No boost',
   slide: 'SLIDE OUT!',
 };
 

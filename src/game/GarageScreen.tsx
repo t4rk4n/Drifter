@@ -27,7 +27,7 @@ import {
 const UPGRADE_TEXT: Record<Upgrade, { name: string; effect: string }> = {
   engine: { name: 'Engine', effect: 'Faster, but much of the green turns yellow' },
   tires: { name: 'Tires', effect: 'A little more green and yellow, less red' },
-  turbo: { name: 'Turbo', effect: 'Dark green: hit it twice for a super boost' },
+  turbo: { name: 'Turbo', effect: 'A harder kick from every boost, and dark green for a super boost' },
 };
 
 const Preview = ({ car }: { car: CarId }) => (

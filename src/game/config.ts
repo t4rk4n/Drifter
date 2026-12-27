@@ -36,11 +36,16 @@ export const TUNING = {
   },
 
   /** Both press and release in the green. */
-  boostKick: 8,
+  boostKick: 6.5,
   boostTime: 1.3,
+  /** The kick of the two smaller boosts, Good and Ok. */
+  smallKick: 4.5,
   /** One in the green and the other in the yellow. */
-  goodKick: 4,
-  goodTime: 0.7,
+  goodTime: 1,
+  /** Both in the yellow. */
+  okTime: 0.7,
+  /** Added to every kick for each point of turbo. */
+  turboKick: 0.5,
   boostSpeed: 52,
   /** Dark green on both press and release: how long the perfect boost then lasts. */
   superBoostTime: 1.6,

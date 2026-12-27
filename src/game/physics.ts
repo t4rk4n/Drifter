@@ -11,6 +11,7 @@ export type Verdict =
   | 'perfect'
   | 'good'
   | 'ok'
+  | 'no-boost'
   | 'slide';
 
 /** Points for the colour hit; the press and the release are added together. */
@@ -88,12 +89,13 @@ function slideOut(car: CarState, dir: 1 | -1) {
   car.latched = true;
 }
 
-function boost(car: CarState, track: Track, kind: 'super' | 'perfect' | 'good') {
+function boost(car: CarState, track: Track, kind: 'super' | 'perfect' | 'good' | 'ok') {
   say(car, kind);
   car.drift = null;
-  const full = kind === 'super' ? T.superBoostTime : T.boostTime;
-  car.boost = kind === 'good' ? T.goodTime : full;
-  const kick = kind === 'good' ? T.goodKick : T.boostKick;
+  const time = { super: T.superBoostTime, perfect: T.boostTime, good: T.goodTime, ok: T.okTime };
+  car.boost = time[kind];
+  const base = kind === 'good' || kind === 'ok' ? T.smallKick : T.boostKick;
+  const kick = base + T.turboKick * track.upgrades.turbo;
   car.speed = Math.min(car.speed + kick, T.boostSpeed * engineFactor(track));
 }
 
@@ -130,8 +132,10 @@ function judgeDrift(car: CarState, track: Track, held: boolean) {
   if (colour && darks === 2) boost(car, track, 'super');
   else if (points === 4 || (points === 3 && darks === 1)) boost(car, track, 'perfect');
   else if (points === 3) boost(car, track, 'good');
+  else if (colour === 'yellow' && car.drift.press === 'yellow') boost(car, track, 'ok');
   else if (points === 2) {
-    say(car, 'ok');
+    // One green and one red: the drift is saved, but that is all.
+    say(car, 'no-boost');
     car.drift = null;
   } else slideOut(car, corner.dir);
 }

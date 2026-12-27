@@ -235,7 +235,7 @@ const START_AT: Record<number, number> = {
   4: 21,
   5: 99,
   6: 22,
-  7: 40,
+  7: 60,
   8: 46,
   9: 76,
   10: 35,
