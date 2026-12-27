@@ -33,6 +33,8 @@ export interface CarState {
   slip: number;
   /** The corner being drifted, or null when gripping. */
   drift: { corner: number; press: Colour } | null;
+  /** The corner a saved drift came from, and the seconds since it ended. */
+  exit: { corner: number; time: number } | null;
   /** Set while the car is sliding out of control. */
   spin: { time: number; dir: 1 | -1; fromSlip: number } | null;
   boost: number;
@@ -53,6 +55,7 @@ export function createCar(): CarState {
     speed: 0,
     slip: 0,
     drift: null,
+    exit: null,
     spin: null,
     boost: 0,
     offroad: false,
@@ -83,15 +86,22 @@ function say(car: CarState, kind: Verdict) {
 function slideOut(car: CarState, dir: 1 | -1) {
   say(car, 'slide');
   car.drift = null;
+  car.exit = null;
   car.spin = { time: T.spinTime, dir, fromSlip: car.slip };
   car.speed *= T.spinSpeedKept;
   car.boost = 0;
   car.latched = true;
 }
 
+/** Ends a drift that did not slide. */
+function endDrift(car: CarState) {
+  car.exit = { corner: car.drift!.corner, time: 0 };
+  car.drift = null;
+}
+
 function boost(car: CarState, track: Track, kind: 'super' | 'perfect' | 'good' | 'ok') {
   say(car, kind);
-  car.drift = null;
+  endDrift(car);
   const time = { super: T.superBoostTime, perfect: T.boostTime, good: T.goodTime, ok: T.okTime };
   car.boost = time[kind];
   const base = kind === 'good' || kind === 'ok' ? T.smallKick : T.boostKick;
@@ -108,6 +118,7 @@ function pressOnStrips(car: CarState, track: Track) {
     const colour = colourAt(metresInto(track, track.corners[index], car.distance), pressZone(track.corners[index]));
     if (!colour) continue;
     car.drift = { corner: index, press: colour };
+    car.exit = null;
     say(car, PRESS_VERDICT[colour]);
     return;
   }
@@ -136,7 +147,7 @@ function judgeDrift(car: CarState, track: Track, held: boolean) {
   else if (points === 2) {
     // One green and one red: the drift is saved, but that is all.
     say(car, 'no-boost');
-    car.drift = null;
+    endDrift(car);
   } else slideOut(car, corner.dir);
 }
 
@@ -159,6 +170,7 @@ export function step(car: CarState, track: Track, held: boolean, dt: number): vo
   if (pressed && free && car.speed >= T.driftMinSpeed) pressOnStrips(car, track);
   judgeDrift(car, track, button);
 
+  if (car.exit) car.exit.time += dt;
   car.boost = Math.max(0, car.boost - dt);
   car.braking = button && !car.drift && !car.spin;
 
@@ -193,10 +205,12 @@ export function step(car: CarState, track: Track, held: boolean, dt: number): vo
   } else if (car.drift) {
     const corner = track.corners[car.drift.corner];
     car.offset = approach(car.offset, corner.dir * track.halfWidth * 0.35, 3, dt);
-  } else if (inCorner && excess > 0) {
+  } else if (inCorner && excess > 0 && inCorner !== (car.exit && track.corners[car.exit.corner])) {
     car.offset -= inCorner.dir * excess * T.slide * dt;
   } else {
-    car.offset = approach(car.offset, 0, 1.6, dt);
+    // Out of a drift the car eases over, so it does not jerk towards the middle.
+    const settled = car.exit ? Math.min(1, car.exit.time / T.exitSettle) : 1;
+    car.offset = approach(car.offset, 0, 1.6 * settled * settled, dt);
   }
   const wall = track.halfWidth + 5;
   car.offset = Math.max(-wall, Math.min(wall, car.offset));
@@ -208,7 +222,8 @@ export function step(car: CarState, track: Track, held: boolean, dt: number): vo
     car.slip = car.spin.fromSlip + (car.spin.dir * 2 * Math.PI - car.spin.fromSlip) * done;
   } else {
     const slipTarget = car.drift ? track.corners[car.drift.corner].dir * T.driftAngle : 0;
-    car.slip = approach(car.slip, slipTarget, car.drift ? 7 : 10, dt);
+    // The nose straightens more gently than it swings out.
+    car.slip = approach(car.slip, slipTarget, car.drift ? 7 : car.exit ? 5 : 10, dt);
   }
 
   car.distance += car.speed * dt;

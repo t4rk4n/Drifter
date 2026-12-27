@@ -13,6 +13,8 @@ export const TUNING = {
   driftDecel: 5,
   driftFloorSpeed: 24,
   driftAngle: 0.6,
+  /** Seconds after a saved drift until the car steers back to the middle at full rate. */
+  exitSettle: 0.8,
 
   /*
    * Timing strips for each kind of corner. Green lies between "from" and "to",

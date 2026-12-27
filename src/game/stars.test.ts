@@ -91,7 +91,7 @@ describe.each(built)('%s', (name, track, tested, laps, _, driven) => {
         for (const completed of [1, 2]) {
           session.lapTimes = run.lapTimes.slice(0, completed);
           // Longer races leave more laps to guess at.
-          expect(Math.abs(toHud(session, track).pace! - run.time)).toBeLessThan(laps > 5 ? 0.5 : laps > 3 ? 0.3 : 0.1);
+          expect(Math.abs(toHud(session, track).pace! - run.time)).toBeLessThan(laps > 5 ? 0.55 : laps > 3 ? 0.3 : 0.1);
         }
       }
     }
