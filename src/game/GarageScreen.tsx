@@ -4,9 +4,10 @@ import {
   carUpgrades,
   drive,
   drivingCar,
-  firstCarMaxed,
+  carBefore,
+  forSale,
   freePoints,
-  giveBlueCar,
+  giveCar,
   ownedCars,
   resetGarage,
   saveUpgrades,
@@ -40,9 +41,9 @@ function CarList({ onSelect, onBack }: { onSelect: (car: CarId) => void; onBack:
   const refresh = () => setChanges((n) => n + 1);
   const owned = ownedCars();
   const driving = drivingCar();
-  const maxed = firstCarMaxed();
   const free = freePoints();
-  const { name, price } = CARS.blue;
+  // One new car at a time.
+  const next = (['blue', 'yellow'] as const).find((car) => !owned.includes(car));
   useBack(onBack);
 
   return (
@@ -66,24 +67,24 @@ function CarList({ onSelect, onBack }: { onSelect: (car: CarId) => void; onBack:
               </small>
             </button>
           ))}
-          {!owned.includes('blue') && (
+          {next && (
             <button
               type="button"
               className="owned"
-              disabled={!maxed || free < price}
+              disabled={!forSale(next) || free < CARS[next].price}
               onClick={() => {
-                buyCar('blue');
+                buyCar(next);
                 refresh();
               }}
             >
-              <Preview car="blue" />
+              <Preview car={next} />
               <strong>
-                Buy {name} · {price} ★
+                Buy {CARS[next].name} · {CARS[next].price} ★
               </strong>
               <small>
-                {maxed
-                  ? `You have ${free} of the ${price} stars`
-                  : `Max out the ${CARS.red.name} first`}
+                {forSale(next)
+                  ? `You have ${free} of the ${CARS[next].price} stars`
+                  : `Max out the ${CARS[carBefore(next)].name} first`}
               </small>
             </button>
           )}
@@ -91,16 +92,16 @@ function CarList({ onSelect, onBack }: { onSelect: (car: CarId) => void; onBack:
         <button type="button" onClick={onBack}>
           Back
         </button>
-        {devMode() && !owned.includes('blue') && (
+        {devMode() && next && (
           <button
             type="button"
             className="dev"
             onClick={() => {
-              giveBlueCar();
+              giveCar(next);
               refresh();
             }}
           >
-            DEV · get the {name} for free
+            DEV · get the {CARS[next].name} for free
           </button>
         )}
       </div>

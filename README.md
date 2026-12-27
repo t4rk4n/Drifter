@@ -26,7 +26,7 @@ npm run dev
 - Long corners have wide green strips and little red. Corners that follow closely on
   another have a short green and a long red. Sizes are in `config.ts`.
 - **Space** away from the strips brakes.
-- **Dev mode**, switched on in the main menu, shows a timing bar while racing and gives all 60
+- **Dev mode**, switched on in the main menu, shows a timing bar while racing and gives all 90
   stars to spend. **Reset progress** next to it erases times, stars, upgrades, cars and the
   tutorial.
 - **Esc** pauses and opens a menu to resume or restart. Resuming counts down from 3.
@@ -38,6 +38,10 @@ The first visit starts with a tutorial. After that the game opens on the main me
 Once the red racer is maxed out, the blue bolt can be bought for 20 stars. It is as fast as a
 red racer with a full engine, keeps each track's normal strips, and has its own upgrades. Tracks 7 to 12 are made for it, and
 8 and 10 are short ones of five laps.
+
+With the blue bolt maxed out, the yellow drifter can be bought for another 20 stars. Tracks 13
+to 18 are city streets. On their sharp corners only the yellow drifter has green strips: it
+starts its drift early, goes fully sideways and lets go inside the corner.
 
 Menus work with the arrow keys, Enter or Space to choose, and Esc or Backspace to go back.
 

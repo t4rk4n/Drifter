@@ -18,7 +18,7 @@ beforeEach(() => {
 it('hands out every star only in dev mode', () => {
   expect(totalStars()).toBe(0);
   setDevMode(true);
-  expect(totalStars()).toBe(60);
+  expect(totalStars()).toBe(90);
   setDevMode(false);
   expect(totalStars()).toBe(0);
 });

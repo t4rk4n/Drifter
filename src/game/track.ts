@@ -1,3 +1,4 @@
+import { TUNING } from './config';
 import { STOCK, type Upgrades } from './upgrades';
 
 export interface Point {
@@ -22,9 +23,10 @@ export interface TrackDefinition {
 
 /**
  * How forgiving a corner is. A 'long' one has wide green strips; a 'tight' one
- * follows hard on the corner before and has a short green and a long red.
+ * follows hard on the corner before and has a short green and a long red. A 'sharp' one
+ * is a street corner, made for the drift car.
  */
-export type CornerKind = 'long' | 'normal' | 'tight';
+export type CornerKind = 'long' | 'normal' | 'tight' | 'sharp';
 
 const LONG_FROM = 50;
 const TIGHT_STRAIGHT = 38;
@@ -33,6 +35,8 @@ export interface Corner {
   /** The car's upgrades, which change the size of the strips. */
   upgrades: Upgrades;
   kind: CornerKind;
+  /** Whether the car is a drift car, which matters on sharp corners. */
+  drifter: boolean;
   /** See TrackDefinition. */
   green: number;
   start: number;
@@ -71,8 +75,13 @@ export function wrap(s: number, length: number): number {
 }
 
 /** The same road as driven by an upgraded car. */
-export function withUpgrades(track: Track, upgrades: Upgrades, carSpeed = 1): Track {
-  const corners = track.corners.map((corner) => ({ ...corner, upgrades }));
+export function withUpgrades(
+  track: Track,
+  upgrades: Upgrades,
+  carSpeed = 1,
+  drifter = false,
+): Track {
+  const corners = track.corners.map((corner) => ({ ...corner, upgrades, drifter }));
   return { ...track, upgrades, carSpeed, corners };
 }
 
@@ -115,8 +124,15 @@ export function buildTrack({ name, halfWidth, vertices, green = 1, startAt = 0 }
       x: b.start.x - Math.sin(b.inHeading) * b.radius * dir,
       y: b.start.y + Math.cos(b.inHeading) * b.radius * dir,
     };
-    const kind = length >= LONG_FROM ? 'long' : straight < TIGHT_STRAIGHT ? 'tight' : 'normal';
-    corners.push({ upgrades: STOCK, kind, green, start: s, length, radius: b.radius, dir });
+    const kind =
+      b.radius <= TUNING.sharpRadius
+        ? 'sharp'
+        : length >= LONG_FROM
+          ? 'long'
+          : straight < TIGHT_STRAIGHT
+            ? 'tight'
+            : 'normal';
+    corners.push({ upgrades: STOCK, drifter: false, kind, green, start: s, length, radius: b.radius, dir });
     segments.push({
       start: s,
       length,

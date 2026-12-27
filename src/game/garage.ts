@@ -4,6 +4,7 @@ import { buildTrack } from './track';
 import { type TrackEntry, TRACKS } from './tracks';
 import {
   affordable,
+  CAR_IDS,
   type CarId,
   CARS,
   MAX_POINTS,
@@ -35,6 +36,7 @@ export const totalStars = () =>
 interface Saved {
   /** 'gift' is the development shortcut, which costs nothing. */
   blue?: 'bought' | 'gift';
+  yellow?: 'bought' | 'gift';
   driving?: CarId;
 }
 
@@ -51,7 +53,10 @@ function read(key: string): object {
 const garage = (): Saved => read(GARAGE_KEY);
 const store = (saved: Saved) => localStorage.setItem(GARAGE_KEY, JSON.stringify(saved));
 
-export const ownedCars = (): CarId[] => (garage().blue ? ['red', 'blue'] : ['red']);
+export const ownedCars = (): CarId[] => {
+  const saved = garage();
+  return CAR_IDS.filter((car) => car === 'red' || saved[car]);
+};
 
 export function drivingCar(): CarId {
   const { driving } = garage();
@@ -66,17 +71,20 @@ export const carUpgrades = (car: CarId) => affordable(read(upgradesKey(car)), MA
 /** Stars not yet spent on cars or upgrades. */
 export function freePoints(): number {
   const spent = ownedCars().reduce((sum, car) => {
-    const price = car === 'blue' && garage().blue === 'gift' ? 0 : CARS[car].price;
+    const price = car !== 'red' && garage()[car] === 'gift' ? 0 : CARS[car].price;
     return sum + price + pointsSpent(carUpgrades(car));
   }, 0);
   return Math.max(0, totalStars() - spent);
 }
 
-/** A new car is for sale once the first one is maxed out. */
-export const firstCarMaxed = () => pointsSpent(carUpgrades('red')) === MAX_POINTS;
+/** The car that has to be maxed out before this one is for sale. */
+export const carBefore = (car: 'blue' | 'yellow'): CarId => CAR_IDS[CAR_IDS.indexOf(car) - 1];
 
-export function buyCar(car: 'blue') {
-  if (garage()[car] || !firstCarMaxed() || freePoints() < CARS[car].price) return;
+export const forSale = (car: 'blue' | 'yellow') =>
+  pointsSpent(carUpgrades(carBefore(car))) === MAX_POINTS;
+
+export function buyCar(car: 'blue' | 'yellow') {
+  if (garage()[car] || !forSale(car) || freePoints() < CARS[car].price) return;
   store({ ...garage(), [car]: 'bought', driving: car });
 }
 
@@ -92,9 +100,9 @@ export function saveUpgrades(car: CarId, upgrades: Upgrades) {
 /** Only for trying things out during development. */
 export function resetGarage() {
   localStorage.removeItem(GARAGE_KEY);
-  localStorage.removeItem(upgradesKey('red'));
-  localStorage.removeItem(upgradesKey('blue'));
+  for (const car of CAR_IDS) localStorage.removeItem(upgradesKey(car));
 }
 
 /** Only for trying things out during development. */
-export const giveBlueCar = () => store({ ...garage(), blue: 'gift', driving: 'blue' });
+export const giveCar = (car: 'blue' | 'yellow') =>
+  store({ ...garage(), [car]: 'gift', driving: car });

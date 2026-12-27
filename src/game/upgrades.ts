@@ -26,7 +26,10 @@ export function affordable(wanted: Partial<Record<Upgrade, unknown>>, points: nu
   return result;
 }
 
-export type CarId = 'red' | 'blue';
+export type CarId = 'red' | 'blue' | 'yellow';
+
+/** In the order they can be bought. */
+export const CAR_IDS: CarId[] = ['red', 'blue', 'yellow'];
 
 export interface CarSpec {
   name: string;
@@ -35,15 +38,29 @@ export interface CarSpec {
   price: number;
   /** Speed before upgrades, compared with the red racer. Strips are not affected. */
   speed: number;
+  /** Has green strips on sharp corners, and takes them sideways. */
+  drifter: boolean;
+  body: 'plain' | 'sporty' | 'drift';
 }
 
 export const CARS: Record<CarId, CarSpec> = {
-  red: { name: 'Red racer', paint: 0xe63329, price: 0, speed: 1 },
+  red: { name: 'Red racer', paint: 0xe63329, price: 0, speed: 1, drifter: false, body: 'plain' },
   // As fast as a red racer with a full engine.
   blue: {
     name: 'Blue bolt',
     paint: 0x1f6fe5,
     price: 20,
     speed: 1 + TUNING.upgrade.engineSpeed * MAX_LEVEL,
+    drifter: false,
+    body: 'sporty',
+  },
+  // As fast as the blue bolt, and made for street corners.
+  yellow: {
+    name: 'Yellow drifter',
+    paint: 0xffc81a,
+    price: 20,
+    speed: 1 + TUNING.upgrade.engineSpeed * MAX_LEVEL,
+    drifter: true,
+    body: 'drift',
   },
 };

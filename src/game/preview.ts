@@ -21,7 +21,7 @@ export function carPreview(id: CarId): string {
   sun.position.set(3, 8, 5);
   scene.add(sun);
 
-  const { car, flame } = buildCar(CARS[id].paint, id === 'blue');
+  const { car, flame } = buildCar(CARS[id].paint, CARS[id].body);
   flame.visible = false;
   scene.add(car);
 

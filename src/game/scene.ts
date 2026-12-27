@@ -6,6 +6,7 @@ import type { CarState } from './physics';
 import { buildScenery, lampSpots } from './scenery';
 import { asphaltTexture, checkerTexture, groundTexture } from './textures';
 import type { Point, Track } from './track';
+import type { Theme } from './tracks';
 import { type Colour, pressZone, releaseZone, stretches } from './zones';
 
 /** World position of a point `offset` metres beside the track centre. */
@@ -98,6 +99,8 @@ function addRoad(scene: THREE.Scene, track: Track, night: boolean) {
     // Strips mark where to press before the corner, and where to let go.
     for (const zone of [pressZone(corner), releaseZone(corner)]) {
       for (const { from, to, colour } of stretches(zone)) {
+        // A sharp corner has no green for most cars.
+        if (to <= from) continue;
         for (const side of [-1, 1]) {
           scene.add(
             ribbon(
@@ -187,18 +190,34 @@ function addGlow(scene: THREE.Scene, track: Track) {
   scene.add(pools);
 }
 
+const CITY: typeof DAY = {
+  ground: '#a7a49d',
+  grain: ['#a09d96', '#aeaba4', '#9b9891'],
+  sky: 0xf2f6ff,
+  bounce: 0x77736c,
+  fill: 1.7,
+  sun: 0xfff2dc,
+  shine: 1.6,
+};
+
 const SKID_COUNT = 900;
 const PUFF_COUNT = 70;
 const PUFF_LIFE = 0.6;
 
-export function createScene(container: HTMLElement, track: Track, car: CarId, night = false) {
+export function createScene(
+  container: HTMLElement,
+  track: Track,
+  car: CarId,
+  theme: Theme = 'day',
+) {
+  const night = theme === 'night';
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const look = night ? NIGHT : DAY;
+  const look = { day: DAY, night: NIGHT, city: CITY }[theme];
   scene.background = new THREE.Color(look.ground);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600);
   const moveLight = addLight(scene, look);
@@ -215,10 +234,10 @@ export function createScene(container: HTMLElement, track: Track, car: CarId, ni
   scene.add(ground);
 
   addRoad(scene, track, night);
-  scene.add(buildScenery(track, night));
+  scene.add(buildScenery(track, theme));
   if (night) addGlow(scene, track);
 
-  const model = buildCar(CARS[car].paint, car === 'blue');
+  const model = buildCar(CARS[car].paint, CARS[car].body);
   scene.add(model.car);
   if (night) {
     // Headlights: a soft cone on the road ahead, carried by the car.

@@ -13,6 +13,10 @@ export const TUNING = {
   driftDecel: 5,
   driftFloorSpeed: 24,
   driftAngle: 0.6,
+  /** A drift car in a sharp corner lies this far on its side. */
+  sharpDriftAngle: 1.4,
+  /** Corners with no more radius than this are sharp, like a street corner. */
+  sharpRadius: 12,
   /** Seconds after a saved drift until the car steers back to the middle at full rate. */
   exitSettle: 0.8,
 
@@ -34,6 +38,23 @@ export const TUNING = {
     tight: {
       press: { from: -4, to: 2, yellow: 5, red: 7 },
       release: { sweetFrom: 0.82, afterExit: 3, yellow: 4, red: 6 },
+    },
+  },
+
+  /*
+   * Sharp corners. A drift car starts its drift early and lets go inside the corner. The
+   * others have no green at all: only yellow and red around one spot.
+   */
+  sharp: {
+    drifter: {
+      press: { from: -17, to: -10, yellow: 4, red: 3 },
+      // Green starts this share through the corner and is this many metres long.
+      release: { sweetFrom: 0.45, length: 7, yellow: 3, red: 3 },
+    },
+    other: {
+      // Metres past the corner start; the release is measured from the corner's end.
+      press: { at: -7, yellow: 4, red: 3 },
+      release: { at: 0, yellow: 4, red: 3 },
     },
   },
 

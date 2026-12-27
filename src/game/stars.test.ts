@@ -9,13 +9,18 @@ import { pressZone, releaseZone, stretches } from './zones';
 
 const built = TRACKS.filter((entry) => entry.definition).map((entry) => {
   const stock = buildTrack(entry.definition!);
-  const car = entry.number > 6 ? CARS.blue : CARS.red;
-  const road = withUpgrades(stock, STOCK, car.speed);
-  // The 5 star times of the last two tracks ask for upgrades. Turbo is left out, so that
-  // the verdicts stay comparable.
+  const car = entry.number > 12 ? CARS.yellow : entry.number > 6 ? CARS.blue : CARS.red;
+  const road = withUpgrades(stock, STOCK, car.speed, car.drifter);
+  // The 5 star times of the last two tracks ask for upgrades. Turbo is left out up to Track 12,
+  // and the city tracks are timed for a fully upgraded car.
   const driven =
     entry.number > 10
-      ? withUpgrades(stock, { engine: MAX_LEVEL, tires: MAX_LEVEL, turbo: 0 }, car.speed)
+      ? withUpgrades(
+          stock,
+          { engine: MAX_LEVEL, tires: MAX_LEVEL, turbo: entry.number > 12 ? MAX_LEVEL : 0 },
+          car.speed,
+          car.drifter,
+        )
       : road;
   return [entry.name, road, entry.stars, entry.laps, stock, driven] as const;
 });
@@ -31,11 +36,11 @@ function noInput(track: ReturnType<typeof buildTrack>, laps: number) {
   return time;
 }
 
-it('has twelve tracks, two of them short ones of five laps', () => {
-  expect(built).toHaveLength(12);
-  const short = built.filter(([, , , laps]) => laps === 5);
-  expect(short).toHaveLength(2);
-  for (const [, track] of short) expect(track.length).toBeLessThan(500);
+it('has eighteen tracks, three of them over five laps', () => {
+  expect(built).toHaveLength(18);
+  const fiveLaps = built.filter(([, , , laps]) => laps === 5);
+  expect(fiveLaps.map(([name]) => name)).toEqual(['Bullring', 'Pocket Rocket', 'Boulevard']);
+  for (const [, track] of fiveLaps.slice(0, 2)) expect(track.length).toBeLessThan(500);
 });
 
 it.each(built.slice(10))('%s gives the stock red car no stars', (_, __, tested, laps, stock) => {
@@ -106,7 +111,7 @@ describe.each(built)('%s', (name, track, tested, laps, _, driven) => {
         const run = perfectRun(driven, { press, release }, laps);
         expect(run.verdicts).not.toContain('slide');
         expect(run.verdicts).not.toContain('good');
-        expect(run.verdicts.filter((v) => v === 'perfect').length).toBeGreaterThanOrEqual(
+        expect(run.verdicts.filter((v) => v === 'perfect' || v === 'super').length).toBeGreaterThanOrEqual(
           track.corners.length * laps - 1,
         );
         stars.push(starsFor(run.time, limits));

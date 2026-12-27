@@ -30,6 +30,8 @@ const MIN_RED = 0.5;
  */
 function upgraded({ from, to, yellow, red }: Zone, { engine, tires }: Corner['upgrades']): Zone {
   const width = to - from;
+  // Upgrades cannot make green out of nothing.
+  if (width === 0) return { from, to, yellow, red };
   // Metres at each end of the green.
   const cut = (width * T.upgrade.engineGreen * engine) / 2;
   const toRed = cut * T.upgrade.engineRed;
@@ -55,9 +57,24 @@ function withDark(zone: Zone, { turbo }: Corner['upgrades']): Zone {
 const tuned = (zone: Zone, { green, upgrades }: Corner) =>
   withDark(upgraded(narrowed(zone, green), upgrades), upgrades);
 
-export const pressZone = (corner: Corner): Zone => tuned(T.strips[corner.kind].press, corner);
+export function pressZone(corner: Corner): Zone {
+  if (corner.kind !== 'sharp') return tuned(T.strips[corner.kind].press, corner);
+  if (corner.drifter) return tuned(T.sharp.drifter.press, corner);
+  const { at, yellow, red } = T.sharp.other.press;
+  return { from: at, to: at, yellow, red };
+}
 
 export function releaseZone(corner: Corner): Zone {
+  if (corner.kind === 'sharp') {
+    if (corner.drifter) {
+      const { sweetFrom, length, yellow, red } = T.sharp.drifter.release;
+      const from = corner.length * sweetFrom;
+      return tuned({ from, to: from + length, yellow, red }, corner);
+    }
+    const { at, yellow, red } = T.sharp.other.release;
+    const spot = corner.length + at;
+    return { from: spot, to: spot, yellow, red };
+  }
   const { sweetFrom, afterExit, yellow, red } = T.strips[corner.kind].release;
   const zone = { from: corner.length * sweetFrom, to: corner.length + afterExit, yellow, red };
   return tuned(zone, corner);
@@ -66,7 +83,8 @@ export function releaseZone(corner: Corner): Zone {
 /** The colour at a position, or null outside the strips. */
 export function colourAt(into: number, { from, to, yellow, red, dark }: Zone): Colour | null {
   const miss = Math.max(from - into, into - to, 0);
-  if (miss === 0) return dark && Math.abs(into - (from + to) / 2) <= dark / 2 ? 'dark' : 'green';
+  // A green of no width cannot be hit.
+  if (miss === 0 && to > from) return dark && Math.abs(into - (from + to) / 2) <= dark / 2 ? 'dark' : 'green';
   if (miss <= yellow) return 'yellow';
   return miss <= yellow + red ? 'red' : null;
 }

@@ -1,4 +1,6 @@
+import { CAMERA } from './camera';
 import type { Track } from './track';
+import type { Theme } from './tracks';
 import { type Block, buildBlocks } from './voxel';
 
 type Prop = (x: number, z: number, random: () => number) => Block[];
@@ -125,6 +127,114 @@ function lamps(track: Track): Block[] {
   ]);
 }
 
+// The city: tall buildings along the streets, and side streets that cross the route.
+
+const STREET = 0x56555e;
+const PAINT = 0xe8e6df;
+
+interface Street {
+  x: number;
+  z: number;
+  /** Along the street. */
+  dx: number;
+  dz: number;
+  length: number;
+}
+
+/** Side streets: straight on where the route turns off, and across the long straights. */
+function sideStreets(track: Track): Street[] {
+  const streets: Street[] = [];
+  const ahead = (s: number, length: number) => {
+    const p = track.sample(s);
+    const dx = Math.cos(p.heading);
+    const dz = Math.sin(p.heading);
+    streets.push({ x: p.x, z: p.y, dx, dz, length });
+  };
+  const across = (s: number) => {
+    const p = track.sample(s);
+    const dx = -Math.sin(p.heading);
+    const dz = Math.cos(p.heading);
+    streets.push({ x: p.x - dx * 35, z: p.y - dz * 35, dx, dz, length: 70 });
+  };
+  track.corners.forEach((corner, i) => {
+    if (corner.kind !== 'sharp') return;
+    ahead(corner.start, 40);
+    const before = track.corners[(i + track.corners.length - 1) % track.corners.length];
+    const end = before.start + before.length;
+    const straight = (corner.start - end + track.length) % track.length;
+    if (straight > 55) across(end + straight / 2);
+  });
+  return streets;
+}
+
+/** How far a point is from the middle line of a street. */
+function fromStreet({ x, z, dx, dz, length }: Street, px: number, pz: number) {
+  const along = Math.max(0, Math.min(length, (px - x) * dx + (pz - z) * dz));
+  return Math.hypot(px - x - dx * along, pz - z - dz * along);
+}
+
+function streetBlocks(track: Track, streets: Street[]): Block[] {
+  const width = track.halfWidth * 2;
+  return streets.flatMap(({ x, z, dx, dz, length }): Block[] => {
+    const blocks: Block[] = [];
+    // Laid in short squares, which also lets a street run at an angle.
+    for (let s = 0; s <= length; s += 1) {
+      for (let o = -width / 2 + 0.5; o < width / 2; o += 1) {
+        const dash = Math.abs(o) < 0.6 && s % 6 < 3;
+        blocks.push({
+          size: [1.45, 0.02, 1.45],
+          at: [x + dx * s - dz * o, dash ? 0.02 : 0.01, z + dz * s + dx * o],
+          color: dash ? PAINT : STREET,
+        });
+      }
+    }
+    return blocks;
+  });
+}
+
+function cityBuildings(track: Track, streets: Street[], random: () => number): Block[] {
+  const centre = Array.from({ length: Math.ceil(track.length / 2) }, (_, i) => track.sample(i * 2));
+  const yaw = (CAMERA.yaw * Math.PI) / 180;
+  // Along the ground, from the camera into the picture.
+  const away = { x: Math.sin(yaw), z: -Math.cos(yaw) };
+  const climb = Math.tan((CAMERA.pitch * Math.PI) / 180);
+
+  const xs = centre.map((p) => p.x);
+  const zs = centre.map((p) => p.y);
+  const blocks: Block[] = [];
+  const size = 9;
+  for (let x = Math.min(...xs) - 60; x < Math.max(...xs) + 60; x += 12) {
+    for (let z = Math.min(...zs) - 60; z < Math.max(...zs) + 60; z += 12) {
+      const clear = track.halfWidth + 9;
+      if (centre.some((p) => Math.hypot(p.x - x, p.y - z) < clear)) continue;
+      if (streets.some((street) => fromStreet(street, x, z) < track.halfWidth + 6)) continue;
+      // No taller than lets the road behind be seen.
+      let height = 7 + Math.floor(random() * 5) * 3;
+      for (const p of centre) {
+        const along = (p.x - x) * away.x + (p.y - z) * away.z;
+        const aside = Math.abs((p.x - x) * away.z - (p.y - z) * away.x);
+        if (along > 0 && aside < size + track.halfWidth) {
+          height = Math.min(height, (along - track.halfWidth - 6) * climb);
+        }
+      }
+      height = Math.max(1.5, height);
+      const wall = pick(random, [0xb9654a, 0xd8cfbd, 0x7d8ea6, 0x9aa89b, 0xc9a15f, 0x6d6f7a]);
+      blocks.push(
+        { size: [size, height, size], at: [x, height / 2, z], color: wall },
+        { size: [size + 0.4, 0.4, size + 0.4], at: [x, height + 0.2, z], color: 0x4a4b55 },
+        { size: [3, 0.9, 2], at: [x - 1.5, height + 0.8, z - 1], color: 0x8b8e96 },
+      );
+      for (let y = 2; y < height - 1; y += 2.6) {
+        blocks.push(
+          { size: [size - 1.6, 1.1, 0.1], at: [x, y, z + size / 2], color: 0x2d4263 },
+          { size: [0.1, 1.1, size - 1.6], at: [x - size / 2, y, z], color: 0x2d4263 },
+        );
+      }
+    }
+  }
+  return blocks;
+}
+
 /** Stacked tyres along the outside of each corner. */
 function tyreStacks(track: Track): Block[] {
   const blocks: Block[] = [];
@@ -144,7 +254,7 @@ function tyreStacks(track: Track): Block[] {
   return blocks;
 }
 
-export function buildScenery(track: Track, night = false) {
+export function buildScenery(track: Track, theme: Theme = 'day') {
   const centre = Array.from({ length: Math.ceil(track.length / 3) }, (_, i) => track.sample(i * 3));
 
   // Fixed pseudo-random positions so the level looks the same every time.
@@ -170,7 +280,10 @@ export function buildScenery(track: Track, night = false) {
       placed++;
     }
   };
-  if (night) {
+  if (theme === 'city') {
+    const streets = sideStreets(track);
+    blocks.push(...streetBlocks(track, streets), ...cityBuildings(track, streets, random));
+  } else if (theme === 'night') {
     blocks.push(...lamps(track));
     scatter(block, 90, 14);
     scatter(containers, 70, 11);

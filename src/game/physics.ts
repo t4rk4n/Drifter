@@ -221,7 +221,9 @@ export function step(car: CarState, track: Track, held: boolean, dt: number): vo
     const done = 1 - car.spin.time / T.spinTime;
     car.slip = car.spin.fromSlip + (car.spin.dir * 2 * Math.PI - car.spin.fromSlip) * done;
   } else {
-    const slipTarget = car.drift ? track.corners[car.drift.corner].dir * T.driftAngle : 0;
+    const drifted = car.drift && track.corners[car.drift.corner];
+    const sideways = drifted && drifted.kind === 'sharp' && drifted.drifter;
+    const slipTarget = drifted ? drifted.dir * (sideways ? T.sharpDriftAngle : T.driftAngle) : 0;
     // The nose straightens more gently than it swings out.
     car.slip = approach(car.slip, slipTarget, car.drift ? 7 : car.exit ? 5 : 10, dt);
   }

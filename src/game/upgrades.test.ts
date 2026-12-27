@@ -64,7 +64,9 @@ describe('strips', () => {
             expect(a.from - a.yellow - a.red).toBeCloseTo(b.from - b.yellow - b.red);
             expect(a.to + a.yellow + a.red).toBeCloseTo(b.to + b.yellow + b.red);
             expect(a.red).toBeGreaterThan(0);
-            expect(green(a)).toBeGreaterThan(1);
+            // Sharp corners have no green for this car, upgraded or not.
+            if (green(b) === 0) expect(green(a)).toBe(0);
+            else expect(green(a)).toBeGreaterThan(1);
           }
         });
       }

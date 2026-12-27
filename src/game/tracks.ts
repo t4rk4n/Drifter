@@ -1,6 +1,8 @@
 import { TUNING } from './config';
 import type { TrackDefinition } from './track';
 
+export type Theme = 'day' | 'night' | 'city';
+
 export interface TrackEntry {
   id: string;
   number: number;
@@ -8,8 +10,8 @@ export interface TrackEntry {
   /** Missing until the track has been built. */
   definition?: TrackDefinition;
   laps: number;
-  /** Driven after dark, among other scenery. */
-  night: boolean;
+  /** The look of the land around the road. */
+  theme: Theme;
   /** Race times for 1 to 5 stars set by hand; otherwise they are worked out from the track. */
   stars?: number[];
 }
@@ -40,6 +42,9 @@ function layout(name: string, vertices: Vertex[], halfWidth = 6): TrackDefinitio
 function mirrored(track: TrackDefinition): TrackDefinition {
   return { ...track, vertices: track.vertices.map((v) => ({ ...v, y: -v.y })) };
 }
+
+/** The radius of a street corner. */
+const KERB = 9;
 
 /** In order of difficulty. */
 const BUILT: TrackDefinition[] = [
@@ -199,6 +204,69 @@ const BUILT: TrackDefinition[] = [
     ),
     green: 0.45,
   },
+  // Tracks 13 to 18 are city streets, made for the yellow drifter.
+  layout('Downtown', [
+    [0, 0, KERB],
+    [130, 0, KERB],
+    [130, 70, KERB],
+    [65, 70, KERB],
+    [65, 140, KERB],
+    [0, 140, KERB],
+  ]),
+  layout('Midtown', [
+    [0, 0, KERB],
+    [120, 0, KERB],
+    [170, 50, KERB],
+    [170, 135, KERB],
+    [100, 135, KERB],
+    [100, 80, KERB],
+    [50, 80, KERB],
+    [0, 130, KERB],
+  ]),
+  // Sweeping bends only: any car can do well here.
+  layout('Ring Road', [
+    [0, 0, 28],
+    [180, 0, 28],
+    [225, 80, 28],
+    [150, 155, 34],
+    [40, 145, 44],
+    [-30, 70, 28],
+  ]),
+  layout('Grid Lock', [
+    [0, 0, KERB],
+    [80, 0, KERB],
+    [80, 60, KERB],
+    [145, 60, KERB],
+    [145, 0, KERB],
+    [220, 0, KERB],
+    [220, 135, KERB],
+    [140, 135, KERB],
+    [140, 190, KERB],
+    [60, 190, KERB],
+    [60, 135, KERB],
+    [0, 135, KERB],
+  ]),
+  // Sweeping bends only.
+  layout('Boulevard', [
+    [0, 0, 30],
+    [230, 0, 26],
+    [245, 95, 24],
+    [150, 115, 44],
+    [100, 185, 30],
+    [-25, 165, 28],
+  ]),
+  layout('Crosstown', [
+    [-40, 0, KERB],
+    [100, 0, KERB],
+    [150, 50, KERB],
+    [225, 50, KERB],
+    [225, 155, KERB],
+    [155, 155, KERB],
+    [100, 100, KERB],
+    [45, 100, KERB],
+    [45, 170, KERB],
+    [-40, 170, KERB],
+  ]),
 ];
 
 /** Five-star race times from play testing, in seconds. */
@@ -215,16 +283,29 @@ const FIVE_STARS: Record<number, number> = {
   10: 46.5,
   11: 63.5,
   12: 68,
+  // Provisional. No sharp corners, so the blue bolt can get three stars here.
+  15: 37.75,
+  17: 76,
 };
 
 /** Times for 1 to 5 stars: each star fewer allows a quarter of a second more. */
 const steps = (fiveStars: number) => [4, 3, 2, 1, 0].map((missing) => fiveStars + missing * 0.25);
 
 /** Raised when a track changes shape, so its old best times are forgotten. */
+/** All five limits, 1 star first, for tracks where the steps are not even. */
+const CITY_STARS: Record<number, number[]> = {
+  // Provisional until play tested. The maxed blue bolt can scrape one star on these; more
+  // take the yellow drifter.
+  13: [32.75, 31.6, 31.4, 31.2, 31],
+  14: [37.75, 36.6, 36.3, 36, 35.75],
+  16: [53.75, 52.5, 52, 51.5, 51],
+  18: [55, 53.75, 53, 52.25, 51.75],
+};
+
 const SHAPE: Record<number, number> = { 1: 2, 2: 2, 3: 2, 4: 3, 5: 2, 6: 2, 7: 2, 8: 2, 9: 3, 10: 2, 11: 2, 12: 2 };
 
 /** Tracks that are not the usual number of laps. */
-const LAPS: Record<number, number> = { 8: 5, 10: 5 };
+const LAPS: Record<number, number> = { 8: 5, 10: 5, 17: 5 };
 
 /**
  * Metres the start and finish line is moved down the first straight, about halfway, so that
@@ -243,6 +324,12 @@ const START_AT: Record<number, number> = {
   10: 35,
   11: 21,
   12: 100,
+  13: 56,
+  14: 54,
+  15: 72,
+  16: 31,
+  17: 91,
+  18: 64,
 };
 
 /** None of the tracks has requirements to enter. */
@@ -251,9 +338,10 @@ export const TRACKS: TrackEntry[] = Array.from({ length: BUILT.length }, (_, i) 
   number: i + 1,
   name: BUILT[i].name,
   laps: LAPS[i + 1] ?? TUNING.laps,
-  night: i + 1 > 6,
+  theme: i < 6 ? 'day' : i < 12 ? 'night' : 'city',
   definition: { ...BUILT[i], startAt: START_AT[i + 1] },
-  stars: FIVE_STARS[i + 1] === undefined ? undefined : steps(FIVE_STARS[i + 1]),
+  stars:
+    CITY_STARS[i + 1] ?? (FIVE_STARS[i + 1] === undefined ? undefined : steps(FIVE_STARS[i + 1])),
 }));
 
 /** The first built track not yet finished; once all are finished, the last one. */

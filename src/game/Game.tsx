@@ -34,7 +34,10 @@ export function Game({ entry, tutorial, onExit, onNext }: Props) {
   // The tutorial is driven in the stock car.
   const car = tutorial ? 'red' : drivingCar();
   const track = useMemo(
-    () => (tutorial ? road : withUpgrades(road, carUpgrades(car), CARS[car].speed)),
+    () =>
+      tutorial
+        ? road
+        : withUpgrades(road, carUpgrades(car), CARS[car].speed, CARS[car].drifter),
     [road, tutorial, car],
   );
   // The tutorial is not rated.
@@ -46,7 +49,7 @@ export function Game({ entry, tutorial, onExit, onNext }: Props) {
   const menu = useRef({ resume: () => {}, restart: () => {}, proceed: () => {} });
 
   useEffect(() => {
-    const scene = createScene(stage.current!, track, car, !tutorial && entry.night);
+    const scene = createScene(stage.current!, track, car, tutorial ? 'day' : entry.theme);
     const newSession = () => {
       const session = tutorial
         ? createSession(null, Infinity)
@@ -141,7 +144,7 @@ export function Game({ entry, tutorial, onExit, onNext }: Props) {
   }, [entry, tutorial, track, car, onExit]);
 
   return (
-    <div className={!tutorial && entry.night ? 'game night' : 'game'}>
+    <div className={!tutorial && entry.theme === 'night' ? 'game night' : 'game'}>
       <div className="stage" ref={stage} />
       {hud && (
         <Hud
