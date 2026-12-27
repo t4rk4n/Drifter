@@ -492,3 +492,11 @@ kbd {
   width: 44px;
   padding-inline: 0;
 }
+
+/* After dark the panels over the race go dark too. */
+.game.night .panel {
+  background: #171b2b;
+  border-color: #6f7bb0;
+  box-shadow: 0 5px 0 #0b0d17;
+  color: #e8ecff;
+}

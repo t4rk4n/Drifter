@@ -38,11 +38,11 @@ export const asphaltTexture = () =>
     ctx.fillRect(62, 0, 4, 56);
   });
 
-export const groundTexture = () =>
+export const groundTexture = (base = '#c3a574', grain = ['#bd9f6e', '#c9ab7b', '#b9a267']) =>
   paint(128, (ctx) => {
-    ctx.fillStyle = '#c3a574';
+    ctx.fillStyle = base;
     ctx.fillRect(0, 0, 128, 128);
-    patches(ctx, 128, ['#bd9f6e', '#c9ab7b', '#b9a267'], 90, 8);
+    patches(ctx, 128, grain, 90, 8);
   });
 
 export const checkerTexture = () =>

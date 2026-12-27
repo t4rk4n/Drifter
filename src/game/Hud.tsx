@@ -9,11 +9,11 @@ const VERDICTS: Record<Verdict, string> = {
   'drift-perfect': 'Perfect drift',
   'drift-good': 'Drift',
   'drift-risky': 'Drift: aim for green!',
-  super: 'SUPER BOOST!',
-  perfect: 'PERFECT! BOOST',
-  good: 'Good: small boost',
-  ok: 'OK boost',
-  'no-boost': 'No boost',
+  super: 'SUPER!',
+  perfect: 'PERFECT!',
+  good: 'Good',
+  ok: 'OK',
+  'no-boost': 'Saved',
   slide: 'SLIDE OUT!',
 };
 

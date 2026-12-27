@@ -46,7 +46,7 @@ export function Game({ entry, tutorial, onExit, onNext }: Props) {
   const menu = useRef({ resume: () => {}, restart: () => {}, proceed: () => {} });
 
   useEffect(() => {
-    const scene = createScene(stage.current!, track, car);
+    const scene = createScene(stage.current!, track, car, !tutorial && entry.night);
     const newSession = () => {
       const session = tutorial
         ? createSession(null, Infinity)
@@ -141,7 +141,7 @@ export function Game({ entry, tutorial, onExit, onNext }: Props) {
   }, [entry, tutorial, track, car, onExit]);
 
   return (
-    <div className="game">
+    <div className={!tutorial && entry.night ? 'game night' : 'game'}>
       <div className="stage" ref={stage} />
       {hud && (
         <Hud

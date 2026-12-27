@@ -3,7 +3,7 @@ import { CAMERA, followTarget } from './camera';
 import { buildCar } from './cars';
 import { type CarId, CARS } from './upgrades';
 import type { CarState } from './physics';
-import { buildScenery } from './scenery';
+import { buildScenery, lampSpots } from './scenery';
 import { asphaltTexture, checkerTexture, groundTexture } from './textures';
 import type { Point, Track } from './track';
 import { type Colour, pressZone, releaseZone, stretches } from './zones';
@@ -73,9 +73,11 @@ const ZONE_COLOURS: Record<Colour, THREE.Color> = {
 };
 
 /** The road, its curbs, the start line and the timing strips. */
-function addRoad(scene: THREE.Scene, track: Track) {
+function addRoad(scene: THREE.Scene, track: Track, night: boolean) {
   const half = track.halfWidth;
   const painted = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // The timing strips must be as easy to read after dark.
+  const signal = night ? new THREE.MeshBasicMaterial({ vertexColors: true }) : painted;
   const road = new THREE.MeshLambertMaterial({ map: asphaltTexture() });
   const checker = new THREE.MeshLambertMaterial({ map: checkerTexture() });
 
@@ -107,7 +109,7 @@ function addRoad(scene: THREE.Scene, track: Track) {
               // Just above the curbs, so a zone replaces them where the two meet.
               // Dark green lies on top of the green.
               colour === 'dark' ? 0.11 : 0.1,
-              painted,
+              signal,
               () => ZONE_COLOURS[colour],
             ),
           );
@@ -117,10 +119,30 @@ function addRoad(scene: THREE.Scene, track: Track) {
   }
 }
 
-/** Sunlight with shadows; the shadowed patch is moved along with the view. */
-function addLight(scene: THREE.Scene) {
-  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x8a7350, 1.7));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 1.7);
+const DAY = {
+  ground: '#c3a574',
+  grain: ['#bd9f6e', '#c9ab7b', '#b9a267'],
+  sky: 0xfff6e8,
+  bounce: 0x8a7350,
+  fill: 1.7,
+  sun: 0xfff0d8,
+  shine: 1.7,
+};
+
+const NIGHT: typeof DAY = {
+  ground: '#3a4260',
+  grain: ['#353c58', '#40486a', '#343f55'],
+  sky: 0x9fb2ff,
+  bounce: 0x2a2440,
+  fill: 1.25,
+  sun: 0xb9c8ff,
+  shine: 1.1,
+};
+
+/** Sun or moon with shadows; the shadowed patch is moved along with the view. */
+function addLight(scene: THREE.Scene, look: typeof DAY) {
+  scene.add(new THREE.HemisphereLight(look.sky, look.bounce, look.fill));
+  const sun = new THREE.DirectionalLight(look.sun, look.shine);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const reach = 70;
@@ -140,22 +162,48 @@ function addLight(scene: THREE.Scene) {
   };
 }
 
+/** Pools of lamp light on the ground. */
+function addGlow(scene: THREE.Scene, track: Track) {
+  const spots = lampSpots(track);
+  const pools = new THREE.InstancedMesh(
+    new THREE.CircleGeometry(4.5, 24).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({
+      color: 0xffc966,
+      transparent: true,
+      opacity: 0.16,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+    spots.length,
+  );
+  const at = new THREE.Object3D();
+  spots.forEach((spot, i) => {
+    // Below the timing strips, so that their colours stay true.
+    at.position.set(spot.lightX, 0.095, spot.lightZ);
+    at.updateMatrix();
+    pools.setMatrixAt(i, at.matrix);
+  });
+  pools.frustumCulled = false;
+  scene.add(pools);
+}
+
 const SKID_COUNT = 900;
 const PUFF_COUNT = 70;
 const PUFF_LIFE = 0.6;
 
-export function createScene(container: HTMLElement, track: Track, car: CarId) {
+export function createScene(container: HTMLElement, track: Track, car: CarId, night = false) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xc3a574);
+  const look = night ? NIGHT : DAY;
+  scene.background = new THREE.Color(look.ground);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 600);
-  const moveLight = addLight(scene);
+  const moveLight = addLight(scene, look);
 
-  const map = groundTexture();
+  const map = groundTexture(look.ground, look.grain);
   map.repeat.set(60, 60);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1200, 1200),
@@ -166,11 +214,27 @@ export function createScene(container: HTMLElement, track: Track, car: CarId) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  addRoad(scene, track);
-  scene.add(buildScenery(track));
+  addRoad(scene, track, night);
+  scene.add(buildScenery(track, night));
+  if (night) addGlow(scene, track);
 
   const model = buildCar(CARS[car].paint, car === 'blue');
   scene.add(model.car);
+  if (night) {
+    // Headlights: a soft cone on the road ahead, carried by the car.
+    const beam = new THREE.Mesh(
+      new THREE.CircleGeometry(9, 16, -0.35, 0.7).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff2c4,
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    beam.position.set(1.7, 0.16, 0);
+    model.car.add(beam);
+  }
 
   // Skid marks: a ring buffer of small dark squares under the rear wheels.
   const skids = new THREE.InstancedMesh(
@@ -284,9 +348,9 @@ export function createScene(container: HTMLElement, track: Track, car: CarId) {
       drawSmoke(dt);
 
       target = followTarget(target, { x: position.x, y: position.z }, here.heading, state.speed, dt);
-      const look = new THREE.Vector3(target.x, 0, target.y);
-      camera.position.copy(look).add(back);
-      camera.lookAt(look);
+      const aim = new THREE.Vector3(target.x, 0, target.y);
+      camera.position.copy(aim).add(back);
+      camera.lookAt(aim);
       moveLight(target);
 
       renderer.render(scene, camera);

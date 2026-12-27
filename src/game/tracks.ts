@@ -8,6 +8,8 @@ export interface TrackEntry {
   /** Missing until the track has been built. */
   definition?: TrackDefinition;
   laps: number;
+  /** Driven after dark, among other scenery. */
+  night: boolean;
   /** Race times for 1 to 5 stars set by hand; otherwise they are worked out from the track. */
   stars?: number[];
 }
@@ -249,6 +251,7 @@ export const TRACKS: TrackEntry[] = Array.from({ length: BUILT.length }, (_, i) 
   number: i + 1,
   name: BUILT[i].name,
   laps: LAPS[i + 1] ?? TUNING.laps,
+  night: i + 1 > 6,
   definition: { ...BUILT[i], startAt: START_AT[i + 1] },
   stars: FIVE_STARS[i + 1] === undefined ? undefined : steps(FIVE_STARS[i + 1]),
 }));
