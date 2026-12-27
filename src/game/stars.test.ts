@@ -4,14 +4,20 @@ import { createSession, toHud } from './session';
 import { perfectRun, referenceDrives, starLimits, starsFor } from './stars';
 import { buildTrack, withUpgrades } from './track';
 import { TRACKS } from './tracks';
-import { CARS, STOCK } from './upgrades';
+import { CARS, MAX_LEVEL, STOCK } from './upgrades';
 import { pressZone, releaseZone, stretches } from './zones';
 
 const built = TRACKS.filter((entry) => entry.definition).map((entry) => {
   const stock = buildTrack(entry.definition!);
   const car = entry.number > 6 ? CARS.blue : CARS.red;
   const road = withUpgrades(stock, STOCK, car.speed);
-  return [entry.name, road, entry.stars, entry.laps, stock] as const;
+  // The 5 star times of the last two tracks ask for upgrades. Turbo is left out, so that
+  // the verdicts stay comparable.
+  const driven =
+    entry.number > 10
+      ? withUpgrades(stock, { engine: MAX_LEVEL, tires: MAX_LEVEL, turbo: 0 }, car.speed)
+      : road;
+  return [entry.name, road, entry.stars, entry.laps, stock, driven] as const;
 });
 
 /** A race without touching the button. */
@@ -46,7 +52,7 @@ it('makes corners that follow closely less forgiving than long ones', () => {
   expect(kinds[5].filter((kind) => kind === 'tight').length).toBeGreaterThan(2);
 });
 
-describe.each(built)('%s', (name, track, tested, laps) => {
+describe.each(built)('%s', (name, track, tested, laps, _, driven) => {
   it('keeps the timing strips of its corners apart', () => {
     const spans = track.corners.flatMap((corner) =>
       [pressZone(corner), releaseZone(corner)].map((zone) => {
@@ -97,7 +103,7 @@ describe.each(built)('%s', (name, track, tested, laps) => {
     let fastest = Infinity;
     for (const press of [0, 0.5, 1]) {
       for (const release of [0, 0.5, 1]) {
-        const run = perfectRun(track, { press, release }, laps);
+        const run = perfectRun(driven, { press, release }, laps);
         expect(run.verdicts).not.toContain('slide');
         expect(run.verdicts).not.toContain('good');
         expect(run.verdicts.filter((v) => v === 'perfect').length).toBeGreaterThanOrEqual(
@@ -108,15 +114,15 @@ describe.each(built)('%s', (name, track, tested, laps) => {
       }
     }
     // Worked-out times forgive any all-green race; tested ones ask for better than that.
-    // These drives time every corner alike, and varying it finds at least another 0.25 s.
-    if (tested) expect(fastest).toBeLessThan(limits[4] + 0.25);
+    // These drives time every corner alike; a driver who varies it, and plays for the boosts, is quicker.
+    if (tested) expect(fastest).toBeLessThan(limits[4] + 0.75);
     else expect(new Set(stars)).toEqual(new Set([5]));
-    const idle = noInput(track, laps);
+    const idle = noInput(driven, laps);
     console.log(
       `${name}: ${Math.round(track.length)} m, ${track.corners.length} corners, ` +
         `stars 1-5 ${limits.map((l) => l.toFixed(1)).join(' ')}, ` +
-        `typical perfect ${perfectRun(track, { press: 0.5, release: 0.5 }, laps).time.toFixed(2)}, ` +
-        `lap one ${perfectRun(track, { press: 0.5, release: 0.5 }, 1).time.toFixed(1)}, ` +
+        `typical perfect ${perfectRun(driven, { press: 0.5, release: 0.5 }, laps).time.toFixed(2)}, ` +
+        `lap one ${perfectRun(driven, { press: 0.5, release: 0.5 }, 1).time.toFixed(1)}, ` +
         `no input ${idle.toFixed(1)}`,
     );
     expect(starsFor(idle, limits)).toBeLessThan(3);

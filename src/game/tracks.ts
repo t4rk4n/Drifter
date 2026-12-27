@@ -211,8 +211,8 @@ const FIVE_STARS: Record<number, number> = {
   8: 47,
   9: 45,
   10: 46.5,
-  11: 64.5,
-  12: 69.5,
+  11: 63.5,
+  12: 68,
 };
 
 /** Times for 1 to 5 stars: each star fewer allows a quarter of a second more. */

@@ -3,7 +3,7 @@ import { drivingCar, earned } from './garage';
 import { Stars } from './Hud';
 import { useBack } from './menuKeys';
 import { TUNING } from './config';
-import { clock, loadBest } from './progress';
+import { clock, devMode, loadBest, resetProgress, setDevMode } from './progress';
 import { CARS } from './upgrades';
 import { nextTrack, type TrackEntry, TRACKS } from './tracks';
 
@@ -17,10 +17,14 @@ interface MainProps {
   onTracks: () => void;
   onGarage: () => void;
   onTutorial: () => void;
+  onReset: () => void;
 }
 
-export function MainMenu({ selected, onRace, onTracks, onGarage, onTutorial }: MainProps) {
+export function MainMenu({ selected, onRace, onTracks, onGarage, onTutorial, onReset }: MainProps) {
   const car = CARS[drivingCar()];
+  const [dev, setDev] = useState(devMode);
+  // Erasing everything takes a second press.
+  const [sure, setSure] = useState(false);
   return (
     <div className="screen">
       <div className="card menu">
@@ -40,6 +44,31 @@ export function MainMenu({ selected, onRace, onTracks, onGarage, onTutorial }: M
         <button type="button" onClick={onTutorial}>
           Tutorial
         </button>
+        <div className="settings">
+          <button
+            type="button"
+            aria-pressed={dev}
+            onClick={() => {
+              setDevMode(!dev);
+              setDev(!dev);
+            }}
+          >
+            Dev mode: {dev ? 'On' : 'Off'}
+          </button>
+          <button
+            type="button"
+            onBlur={() => setSure(false)}
+            onClick={() => {
+              if (sure) {
+                resetProgress();
+                onReset();
+              }
+              setSure(!sure);
+            }}
+          >
+            {sure ? 'Press again to erase' : 'Reset progress'}
+          </button>
+        </div>
       </div>
     </div>
   );

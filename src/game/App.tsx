@@ -15,6 +15,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(() => (tutorialDone() ? 'menu' : 'tutorial'));
   const [chosen, setChosen] = useState<TrackEntry | null>(null);
   const selected = chosen ?? defaultTrack();
+  // Only to draw the menu again once the saved progress is gone.
+  const [, setResets] = useState(0);
 
   const toMenu = useCallback(() => {
     // Forget the choice, so a finished track moves on to the next one.
@@ -55,6 +57,10 @@ export function App() {
       onTracks={() => setScreen('tracks')}
       onGarage={() => setScreen('garage')}
       onTutorial={() => setScreen('tutorial')}
+      onReset={() => {
+        setChosen(null);
+        setResets((count) => count + 1);
+      }}
     />
   );
 }

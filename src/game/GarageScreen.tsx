@@ -14,6 +14,7 @@ import {
 } from './garage';
 import { useBack } from './menuKeys';
 import { carPreview } from './preview';
+import { devMode } from './progress';
 import {
   type CarId,
   CARS,
@@ -90,7 +91,7 @@ function CarList({ onSelect, onBack }: { onSelect: (car: CarId) => void; onBack:
         <button type="button" onClick={onBack}>
           Back
         </button>
-        {import.meta.env.DEV && !owned.includes('blue') && (
+        {devMode() && !owned.includes('blue') && (
           <button
             type="button"
             className="dev"
@@ -186,7 +187,7 @@ function UpgradeScreen({ car, onBack }: { car: CarId; onBack: () => void }) {
         <button type="button" onClick={onBack}>
           {changed ? 'Back without saving' : 'Back'}
         </button>
-        {import.meta.env.DEV && (
+        {devMode() && (
           <button
             type="button"
             className="dev"

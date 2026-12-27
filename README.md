@@ -26,7 +26,9 @@ npm run dev
 - Long corners have wide green strips and little red. Corners that follow closely on
   another have a short green and a long red. Sizes are in `config.ts`.
 - **Space** away from the strips brakes.
-- In development mode, a timing bar is shown to help with tuning.
+- **Dev mode**, switched on in the main menu, shows a timing bar while racing and gives all 60
+  stars to spend. **Reset progress** next to it erases times, stars, upgrades, cars and the
+  tutorial.
 - **Esc** pauses and opens a menu to resume or restart. Resuming counts down from 3.
 - **R** restarts.
 

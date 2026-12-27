@@ -450,6 +450,16 @@ kbd {
   color: #e8a400;
 }
 
+.settings {
+  display: flex;
+  gap: 12px;
+}
+
+.menu .settings button {
+  flex: 1;
+  font-size: 13px;
+}
+
 .menu button.dev {
   padding: 4px;
   font-size: 12px;

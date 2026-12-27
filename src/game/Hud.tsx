@@ -1,5 +1,5 @@
 import type { Verdict } from './physics';
-import { clock } from './progress';
+import { clock, devMode } from './progress';
 import type { HudState } from './session';
 import { starsFor } from './stars';
 import { GOAL, type TutorialStep } from './tutorial';
@@ -193,7 +193,7 @@ export function Hud(props: Props) {
       )}
 
       {/* A helper for tuning and debugging; production builds rely on the strips alone. */}
-      {import.meta.env.DEV && hud.phase === 'racing' && hud.meter && (
+      {devMode() && hud.phase === 'racing' && hud.meter && (
         <div className="bottom">
           <div className="meter">
             {hud.meter.stretches.map((part, i) => (

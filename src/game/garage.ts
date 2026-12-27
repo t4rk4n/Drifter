@@ -1,4 +1,4 @@
-import { loadBest } from './progress';
+import { devMode, loadBest } from './progress';
 import { starLimits, starsFor } from './stars';
 import { buildTrack } from './track';
 import { type TrackEntry, TRACKS } from './tracks';
@@ -12,6 +12,7 @@ import {
   UPGRADES,
 } from './upgrades';
 
+const MAX_STARS = 5;
 const GARAGE_KEY = 'drifter.garage';
 const upgradesKey = (car: CarId) => `drifter.car.${car}`;
 
@@ -27,7 +28,9 @@ export function earned(track: TrackEntry, best: number | null): number {
 
 /** Every star collected is a point to spend on upgrades and cars. */
 export const totalStars = () =>
-  TRACKS.reduce((sum, track) => sum + earned(track, loadBest(track.id)), 0);
+  devMode()
+    ? TRACKS.length * MAX_STARS
+    : TRACKS.reduce((sum, track) => sum + earned(track, loadBest(track.id)), 0);
 
 interface Saved {
   /** 'gift' is the development shortcut, which costs nothing. */
